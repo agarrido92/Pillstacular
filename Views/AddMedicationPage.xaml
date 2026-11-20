@@ -1,199 +1,334 @@
-<?xml version="1.0" encoding="utf-8" ?>
+
 <ContentPage
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:viewmodels="clr-namespace:Pillstacular.ViewModel"
     x:Class="Pillstacular.Views.AddMedicationPage"
-    Title="Add Medication">
+    Title=""
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource PillBackground}">
 
-    <ScrollView>
-        <VerticalStackLayout
-            Padding="20"
-            Spacing="18"
-            HorizontalOptions="Start">
+    <Grid RowDefinitions="Auto,*">
 
-            <Label Text="Medication Details"
-                   FontSize="24"
-                   FontAttributes="Bold" />
+        <!-- Pillstacular header -->
+        <Grid Grid.Row="0"
+              BackgroundColor="{StaticResource PillPurple}"
+              ColumnDefinitions="Auto,Auto,*"
+              ColumnSpacing="14"
+              Padding="20,14">
 
-            <!-- Medication Name and Nickname -->
-            <Grid ColumnDefinitions="249,249"
-                  ColumnSpacing="12"
-                  HorizontalOptions="Start">
+            <ImageButton
+                Grid.Column="0"
+                Source="back_arrow.png"
+                BackgroundColor="Transparent"
+                WidthRequest="32"
+                HeightRequest="32"
+                Clicked="OnCancelClicked"
+                SemanticProperties.Description="Go back without saving" />
 
-                <VerticalStackLayout Grid.Column="0" Spacing="8">
-                    <Label Text="Medication Name" />
-                    <Entry x:Name="NameEntry"
-                           Placeholder="Medication name" />
-                </VerticalStackLayout>
+            <Image
+                Grid.Column="1"
+                Source="pill_outline.png"
+                WidthRequest="32"
+                HeightRequest="32"
+                VerticalOptions="Center" />
 
-                <VerticalStackLayout Grid.Column="1" Spacing="8">
-                    <Label Text="Nickname (Optional)" />
-                    <Entry x:Name="NicknameEntry"
-                           Placeholder="Private nickname" />
-                </VerticalStackLayout>
-            </Grid>
+            <Label
+                Grid.Column="2"
+                Text="Pillstacular"
+                FontSize="24"
+                FontAttributes="Bold"
+                TextColor="White"
+                VerticalOptions="Center" />
+        </Grid>
 
-            <!-- Dosage and Measurement Unit -->
-            <VerticalStackLayout Spacing="8">
-                <Label Text="Dosage" />
-
-                <Grid ColumnDefinitions="280,222"
-                      ColumnSpacing="8"
-                      HorizontalOptions="Start">
-
-                    <Entry Grid.Column="0"
-                           x:Name="StrengthEntry"
-                           HeightRequest="48"
-                           Placeholder="200"
-                           Keyboard="Numeric" />
-
-                    <Picker Grid.Column="1"
-                            x:Name="UnitPicker"
-                            HeightRequest="48"
-                            SemanticProperties.Description="Measurement unit">
-                        <Picker.Items>
-                            <x:String>mg</x:String>
-                            <x:String>mcg</x:String>
-                            <x:String>g</x:String>
-                            <x:String>mL</x:String>
-                            <x:String>units</x:String>
-                            <x:String>Other</x:String>
-                        </Picker.Items>
-                    </Picker>
-                </Grid>
-            </VerticalStackLayout>
-
-            <!-- Medication Form and Default Quantity -->
-            <Grid ColumnDefinitions="290,208"
-                  ColumnSpacing="12"
-                  HorizontalOptions="Start">
-
-                <VerticalStackLayout Grid.Column="0" Spacing="8">
-                    <Label Text="Medication Form" />
-                    <Picker x:Name="FormPicker"
-                            HeightRequest="48">
-                        <Picker.Items>
-                            <x:String>Tablet</x:String>
-                            <x:String>Capsule</x:String>
-                            <x:String>Injection</x:String>
-                            <x:String>Cream or Ointment</x:String>
-                            <x:String>Patch</x:String>
-                            <x:String>Inhaler</x:String>
-                            <x:String>Drops</x:String>
-                            <x:String>Other</x:String>
-                        </Picker.Items>
-                    </Picker>
-                </VerticalStackLayout>
-
-                <VerticalStackLayout Grid.Column="1" Spacing="8">
-                    <Label Text="Default Quantity" />
-                    <Entry x:Name="QuantityEntry"
-                           HeightRequest="48"
-                           Placeholder="Example: 1"
-                           Keyboard="Numeric" />
-                </VerticalStackLayout>
-            </Grid>
-
-            <!-- Scheduled Medication -->
-            <HorizontalStackLayout Spacing="10">
-                <Label Text="Scheduled Medication"
-                       VerticalOptions="Center" />
-                <Switch x:Name="AsNeededSwitch"
-                        IsToggled="False"
-                        Toggled="OnScheduleToggled" />
-            </HorizontalStackLayout>
-
-            <!-- Scheduling controls -->
+        <ScrollView Grid.Row="1">
             <VerticalStackLayout
-                x:Name="ScheduleSection"
-                IsVisible="False"
-                Spacing="14"
-                WidthRequest="510">
+                Padding="22,24,22,30"
+                Spacing="18"
+                MaximumWidthRequest="600"
+                HorizontalOptions="Fill">
 
-                <Label Text="Reminder Days"
-                       FontAttributes="Bold" />
+                <Label
+                    Text="{Binding PageTitle}"
+                    FontSize="28"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource PillDeep}" />
 
-                <Grid ColumnDefinitions="*,*,*,*"
-                      RowDefinitions="Auto,Auto"
-                      ColumnSpacing="8"
-                      RowSpacing="12">
+                <Label
+                    Text="Medication Details"
+                    FontSize="18"
+                    FontAttributes="Bold"
+                    TextColor="{StaticResource PillDeep}" />
 
-                    <CheckBox x:Name="SundayCheck"
-                              Grid.Row="0" Grid.Column="0" />
-                    <Label Text="Sun"
-                           Grid.Row="0" Grid.Column="0"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
+                <!-- Medication Name and Nickname -->
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="12">
 
-                    <CheckBox x:Name="MondayCheck"
-                              Grid.Row="0" Grid.Column="1" />
-                    <Label Text="Mon"
-                           Grid.Row="0" Grid.Column="1"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
+                    <VerticalStackLayout Grid.Column="0" Spacing="8">
+                        <Label Text="Medication Name"
+                               TextColor="{StaticResource PillDeep}" />
 
-                    <CheckBox x:Name="TuesdayCheck"
-                              Grid.Row="0" Grid.Column="2" />
-                    <Label Text="Tue"
-                           Grid.Row="0" Grid.Column="2"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
+                        <Entry
+                            x:Name="NameEntry"
+                            Text="{Binding Name, Mode=TwoWay}"
+                            Placeholder="Medication name"
+                            BackgroundColor="White"
+                            TextColor="{StaticResource PillDeep}" />
+                    </VerticalStackLayout>
 
-                    <CheckBox x:Name="WednesdayCheck"
-                              Grid.Row="0" Grid.Column="3" />
-                    <Label Text="Wed"
-                           Grid.Row="0" Grid.Column="3"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="8">
+                        <Label Text="Nickname (Optional)"
+                               TextColor="{StaticResource PillDeep}" />
 
-                    <CheckBox x:Name="ThursdayCheck"
-                              Grid.Row="1" Grid.Column="0" />
-                    <Label Text="Thu"
-                           Grid.Row="1" Grid.Column="0"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
-
-                    <CheckBox x:Name="FridayCheck"
-                              Grid.Row="1" Grid.Column="1" />
-                    <Label Text="Fri"
-                           Grid.Row="1" Grid.Column="1"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
-
-                    <CheckBox x:Name="SaturdayCheck"
-                              Grid.Row="1" Grid.Column="2" />
-                    <Label Text="Sat"
-                           Grid.Row="1" Grid.Column="2"
-                           Margin="38,0,0,0"
-                           VerticalOptions="Center"
-                           InputTransparent="True" />
+                        <Entry
+                            x:Name="NicknameEntry"
+                            Text="{Binding Nickname, Mode=TwoWay}"
+                            Placeholder="Private nickname"
+                            BackgroundColor="White"
+                            TextColor="{StaticResource PillDeep}" />
+                    </VerticalStackLayout>
                 </Grid>
 
-                <Label Text="Reminder Times"
-                       FontAttributes="Bold" />
+                <!-- Dosage and Measurement -->
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Dosage"
+                           TextColor="{StaticResource PillDeep}" />
 
+                    <Grid ColumnDefinitions="*,*"
+                          ColumnSpacing="12">
+
+                        <Entry
+                            Grid.Column="0"
+                            x:Name="StrengthEntry"
+                            Text="{Binding Strength, Mode=TwoWay}"
+                            HeightRequest="48"
+                            Placeholder="200"
+                            Keyboard="Numeric"
+                            BackgroundColor="White"
+                            TextColor="{StaticResource PillDeep}" />
+
+                        <Picker
+                            Grid.Column="1"
+                            x:Name="UnitPicker"
+                            SelectedItem="{Binding Unit, Mode=TwoWay}"
+                            HeightRequest="48"
+                            BackgroundColor="White"
+                            TextColor="{StaticResource PillDeep}"
+                            SemanticProperties.Description="Measurement unit">
+
+                            <Picker.Items>
+                                <x:String>mg</x:String>
+                                <x:String>mcg</x:String>
+                                <x:String>g</x:String>
+                                <x:String>mL</x:String>
+                                <x:String>units</x:String>
+                                <x:String>Other</x:String>
+                            </Picker.Items>
+                        </Picker>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <!-- Medication Form and Quantity -->
+                <Grid ColumnDefinitions="*,*"
+                      ColumnSpacing="12">
+
+                    <VerticalStackLayout Grid.Column="0" Spacing="8">
+                        <Label Text="Medication Form"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Picker
+                            x:Name="FormPicker"
+                            SelectedIndex="{Binding FormIndex, Mode=TwoWay}"
+                            HeightRequest="48"
+                            BackgroundColor="White"
+                            TextColor="{StaticResource PillDeep}">
+
+                            <Picker.Items>
+                                <x:String>Tablet</x:String>
+                                <x:String>Capsule</x:String>
+                                <x:String>Injection</x:String>
+                                <x:String>Cream or Ointment</x:String>
+                                <x:String>Patch</x:String>
+                                <x:String>Inhaler</x:String>
+                                <x:String>Drops</x:String>
+                                <x:String>Other</x:String>
+                            </Picker.Items>
+                        </Picker>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="8">
+                        <Label Text="Default Quantity"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Entry
+                            x:Name="QuantityEntry"
+                            Text="{Binding Quantity, Mode=TwoWay}"
+                            HeightRequest="48"
+                            Placeholder="Example: 1"
+                            Keyboard="Numeric"
+                            BackgroundColor="White"
+                            TextColor="{StaticResource PillDeep}" />
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- Scheduled Medication -->
+                <HorizontalStackLayout Spacing="12">
+                    <Label
+                        Text="Scheduled Medication"
+                        VerticalOptions="Center"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <Switch
+                        x:Name="AsNeededSwitch"
+                        IsToggled="{Binding IsScheduled, Mode=TwoWay}"
+                        OnColor="{StaticResource PillPurple}" />
+                </HorizontalStackLayout>
+
+                <!-- Scheduling Controls -->
                 <VerticalStackLayout
-                    x:Name="ReminderTimesContainer"
-                    Spacing="10" />
+                    x:Name="ScheduleSection"
+                    IsVisible="{Binding IsScheduled}"
+                    Spacing="14">
 
-                <Button Text="+ Add Reminder Time"
-                        Clicked="OnAddReminderTimeClicked"
+                    <Label
+                        Text="Reminder Days"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <Grid
+                        ColumnDefinitions="*,*,*,*"
+                        RowDefinitions="Auto,Auto"
+                        ColumnSpacing="8"
+                        RowSpacing="12">
+
+                        <CheckBox Grid.Row="0" Grid.Column="0"
+                                  IsChecked="{Binding Sunday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="0" Grid.Column="0"
+                               Text="Sun" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <CheckBox Grid.Row="0" Grid.Column="1"
+                                  IsChecked="{Binding Monday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="0" Grid.Column="1"
+                               Text="Mon" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <CheckBox Grid.Row="0" Grid.Column="2"
+                                  IsChecked="{Binding Tuesday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="0" Grid.Column="2"
+                               Text="Tue" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <CheckBox Grid.Row="0" Grid.Column="3"
+                                  IsChecked="{Binding Wednesday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="0" Grid.Column="3"
+                               Text="Wed" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <CheckBox Grid.Row="1" Grid.Column="0"
+                                  IsChecked="{Binding Thursday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="1" Grid.Column="0"
+                               Text="Thu" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <CheckBox Grid.Row="1" Grid.Column="1"
+                                  IsChecked="{Binding Friday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="1" Grid.Column="1"
+                               Text="Fri" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <CheckBox Grid.Row="1" Grid.Column="2"
+                                  IsChecked="{Binding Saturday, Mode=TwoWay}"
+                                  Color="{StaticResource PillPurple}" />
+                        <Label Grid.Row="1" Grid.Column="2"
+                               Text="Sat" Margin="38,0,0,0"
+                               VerticalOptions="Center"
+                               InputTransparent="True"
+                               TextColor="{StaticResource PillDeep}" />
+                    </Grid>
+
+                    <Label
+                        Text="Reminder Times"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <CollectionView
+                        ItemsSource="{Binding ReminderTimes}"
+                        SelectionMode="None"
+                        ItemSizingStrategy="MeasureAllItems">
+
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodels:ReminderTimeItem">
+                                <Grid
+                                    ColumnDefinitions="*,Auto"
+                                    ColumnSpacing="12"
+                                    Padding="0,3">
+
+                                    <TimePicker
+                                        Grid.Column="0"
+                                        Time="{Binding Time, Mode=TwoWay}"
+                                        BackgroundColor="White"
+                                        TextColor="{StaticResource PillDeep}" />
+
+                                    <Button
+                                        Grid.Column="1"
+                                        Text="Remove"
+                                        BackgroundColor="{StaticResource PillLavender}"
+                                        TextColor="{StaticResource PillDeep}"
+                                        Command="{Binding Source={RelativeSource Mode=FindAncestor, AncestorType={x:Type ContentPage}}, Path=BindingContext.RemoveReminderTimeCommand}"
+                                        CommandParameter="{Binding .}" />
+                                </Grid>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Button
+                        Text="+ Add Reminder Time"
+                        Command="{Binding AddReminderTimeCommand}"
+                        BackgroundColor="{StaticResource PillLavender}"
+                        TextColor="{StaticResource PillDeep}"
                         HorizontalOptions="Start" />
+                </VerticalStackLayout>
+
+                <!-- Save -->
+                <Button
+                    Text="Save Medication"
+                    HeightRequest="48"
+                    CornerRadius="14"
+                    BackgroundColor="{StaticResource PillPurple}"
+                    TextColor="White"
+                    Command="{Binding SaveCommand}" />
+
+                <!-- Cancel -->
+                <Button
+                    Text="Cancel"
+                    HeightRequest="48"
+                    CornerRadius="14"
+                    BackgroundColor="{StaticResource PillLavender}"
+                    TextColor="{StaticResource PillDeep}"
+                    Clicked="OnCancelClicked" />
+
             </VerticalStackLayout>
-
-            <!-- Save -->
-            <Button Text="Save Medication"
-                    WidthRequest="510"
-                    HorizontalOptions="Start"
-                    Clicked="OnSaveClicked" />
-
-        </VerticalStackLayout>
-    </ScrollView>
-
+        </ScrollView>
+    </Grid>
 </ContentPage>

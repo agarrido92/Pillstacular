@@ -1,0 +1,47 @@
+
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Colors -->
+    <Color x:Key="PillPurple">#63437D</Color>
+    <Color x:Key="PillDeep">#241536</Color>
+    <Color x:Key="PillLavender">#F0E5F8</Color>
+    <Color x:Key="PillBackground">#FCF9FE</Color>
+    <Color x:Key="PillDivider">#DED0E9</Color>
+    <Color x:Key="PillWhite">#FFFFFF</Color>
+
+    <!-- Page headings -->
+    <Style x:Key="PillHeading" TargetType="Label">
+        <Setter Property="TextColor"
+                Value="{StaticResource PillDeep}" />
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+
+    <!-- Body text -->
+    <Style x:Key="PillBody" TargetType="Label">
+        <Setter Property="TextColor"
+                Value="{StaticResource PillDeep}" />
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+
+    <!-- Primary buttons -->
+    <Style x:Key="PillButton" TargetType="Button">
+        <Setter Property="BackgroundColor"
+                Value="{StaticResource PillPurple}" />
+        <Setter Property="TextColor"
+                Value="{StaticResource PillWhite}" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="MinimumHeightRequest" Value="48" />
+        <Setter Property="Padding" Value="16,10" />
+    </Style>
+
+    <!-- Entry fields -->
+    <Style x:Key="PillInput" TargetType="Entry">
+        <Setter Property="TextColor"
+                Value="{StaticResource PillDeep}" />
+        <Setter Property="MinimumHeightRequest" Value="48" />
+    </Style>
+
+</ResourceDictionary>

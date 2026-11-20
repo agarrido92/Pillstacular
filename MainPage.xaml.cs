@@ -1,45 +1,39 @@
-﻿namespace Pillstacular;
-using Pillstacular.Services;
-using Microsoft.Extensions.DependencyInjection;
+﻿
+using Pillstacular.ViewModel;
 using Pillstacular.Views;
-using Microsoft.Extensions.DependencyInjection;
+
+namespace Pillstacular;
 
 public partial class MainPage : ContentPage
 {
-	int count = 0;
+    private readonly MainPageViewModel _viewModel;
 
-	public MainPage()
-	{
-		InitializeComponent();
-	}
+    public MainPage(MainPageViewModel viewModel)
+    {
+        InitializeComponent();
 
-	private void OnCounterClicked(object? sender, EventArgs e)
-	{
-		count++;
+        _viewModel = viewModel;
+        BindingContext = viewModel;
+    }
 
-		if (count == 1)
-			CounterBtn.Text = $"Clicked {count} time";
-		else
-			CounterBtn.Text = $"Clicked {count} times";
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await _viewModel.LoadRecentIntakesCommand.ExecuteAsync(null);
+    }
 
-		SemanticScreenReader.Announce(CounterBtn.Text);
-	}
+    private async void OnSettingsClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(SettingsPage));
+    }
 
-	private async void OnAddMedicationClicked(
-		object? sender, EventArgs e)
-	{
-		var page = IPlatformApplication.Current!
-			.Services.GetRequiredService<AddMedicationPage>();
+    private async void OnMedicationsClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//mainTabs/medications");
+    }
 
-		await Navigation.PushAsync(page);
-	}
-
-	private async void OnMyMedicationsClicked(
-		object? sender, EventArgs e)
-	{
-		var page = IPlatformApplication.Current!
-			.Services.GetRequiredService<MedicationsPage>();
-
-		await Navigation.PushAsync(page);
-	}
+    private async void OnHistoryClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//mainTabs/history");
+    }
 }

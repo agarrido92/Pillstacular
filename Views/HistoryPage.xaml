@@ -1,0 +1,146 @@
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:Pillstacular.Views"
+    x:Class="Pillstacular.Views.HistoryPage"
+    Title="History"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    BackgroundColor="{StaticResource PillBackground}">
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          RowSpacing="0">
+
+        <!-- HEADER -->
+        <Grid Grid.Row="0"
+              BackgroundColor="{StaticResource PillPurple}"
+              ColumnDefinitions="Auto,*"
+              ColumnSpacing="12"
+              Padding="20,14">
+
+            <Image Source="pill_outline.png"
+                   WidthRequest="32"
+                   HeightRequest="32"
+                   VerticalOptions="Center" />
+
+            <Label Grid.Column="1"
+                   Text="Pillstacular"
+                   FontSize="24"
+                   FontAttributes="Bold"
+                   TextColor="White"
+                   VerticalOptions="Center" />
+        </Grid>
+
+        <!-- HISTORY CONTENT -->
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,*"
+              RowSpacing="16"
+              Padding="22,24,22,12">
+
+            <VerticalStackLayout Spacing="5">
+                <Label Text="History"
+                       FontSize="28"
+                       FontAttributes="Bold"
+                       TextColor="{StaticResource PillDeep}" />
+
+                <Label Text="Medication intake history"
+                       FontSize="16"
+                       TextColor="{StaticResource PillDeep}" />
+            </VerticalStackLayout>
+
+            <CollectionView Grid.Row="1"
+                            x:Name="HistoryList"
+                            SelectionMode="None"
+                            ItemSizingStrategy="MeasureAllItems">
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <VerticalStackLayout Spacing="0">
+
+                            <Grid ColumnDefinitions="52,*,Auto"
+                                  ColumnSpacing="12"
+                                  Padding="0,12">
+
+                                <Border Grid.Column="0"
+                                        BackgroundColor="{StaticResource PillLavender}"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 12"
+                                        WidthRequest="52"
+                                        HeightRequest="52">
+
+                                    <Image Source="pill_purple.png"
+                                           WidthRequest="30"
+                                           HeightRequest="30"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center" />
+                                </Border>
+
+                                <VerticalStackLayout Grid.Column="1"
+                                                     Spacing="4"
+                                                     VerticalOptions="Center">
+
+                                    <Label Text="{Binding MedicationName}"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           TextColor="{StaticResource PillDeep}" />
+
+                                    <HorizontalStackLayout Spacing="5">
+                                        <Label Text="{Binding QuantityDisplay}"
+                                               FontSize="13"
+                                               TextColor="{StaticResource PillDeep}" />
+
+                                        <Label Text="•"
+                                               FontSize="13"
+                                               TextColor="{StaticResource PillDeep}" />
+
+                                        <Label Text="{Binding TakenAtDisplay}"
+                                               FontSize="13"
+                                               TextColor="{StaticResource PillDeep}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+
+                                <Border Grid.Column="2"
+                                        BackgroundColor="{StaticResource PillLavender}"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 20"
+                                        Padding="10,7"
+                                        VerticalOptions="Center">
+
+                                    <Label Text="{Binding ElapsedTime}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           TextColor="{StaticResource PillDeep}" />
+                                </Border>
+                            </Grid>
+
+                            <BoxView HeightRequest="1"
+                                     Color="{StaticResource PillDivider}" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="10,80"
+                                         Spacing="12"
+                                         HorizontalOptions="Center">
+
+                        <Image Source="empty_clock.png"
+                               WidthRequest="52"
+                               HeightRequest="52" />
+
+                        <Label Text="No medication intake history yet."
+                               FontSize="15"
+                               TextColor="{StaticResource PillPurple}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+            </CollectionView>
+        </Grid>
+
+        <!-- BOTTOM NAVIGATION -->
+        <views:BottomNavigation Grid.Row="2"
+                                SelectedTab="History" />
+
+    </Grid>
+</ContentPage>

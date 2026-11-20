@@ -1,0 +1,74 @@
+
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Pillstacular.Views.MedicationIntakeCard">
+
+    <Grid ColumnDefinitions="32,*,Auto"
+          RowDefinitions="Auto,Auto,Auto"
+          ColumnSpacing="10"
+          RowSpacing="3"
+          Padding="0,10">
+
+        <Border Grid.Row="0"
+                Grid.RowSpan="2"
+                Grid.Column="0"
+                WidthRequest="30"
+                HeightRequest="30"
+                BackgroundColor="{StaticResource PillLavender}"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 8"
+                VerticalOptions="Center">
+
+            <Label Text="💊"
+                   FontSize="17"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"/>
+        </Border>
+
+        <Label Grid.Row="0"
+               Grid.Column="1"
+               Text="{Binding MedicationName}"
+               FontSize="15"
+               FontAttributes="Bold"
+               TextColor="{StaticResource PillDeep}"/>
+
+        <HorizontalStackLayout Grid.Row="1"
+                               Grid.Column="1"
+                               Spacing="4">
+
+            <Label Text="{Binding QuantityDisplay}"
+                   FontSize="11"
+                   TextColor="{StaticResource PillDeep}"/>
+
+            <Label Text="·"
+                   FontSize="11"
+                   TextColor="{StaticResource PillDeep}"/>
+
+            <Label Text="{Binding TakenAtDisplay}"
+                   FontSize="11"
+                   TextColor="{StaticResource PillDeep}"/>
+        </HorizontalStackLayout>
+
+        <Border Grid.Row="0"
+                Grid.RowSpan="2"
+                Grid.Column="2"
+                BackgroundColor="{StaticResource PillLavender}"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 14"
+                Padding="8,5"
+                VerticalOptions="Center">
+
+            <Label Text="{Binding ElapsedTime}"
+                   FontSize="11"
+                   FontAttributes="Bold"
+                   TextColor="{StaticResource PillPurple}"/>
+        </Border>
+
+        <BoxView Grid.Row="2"
+                 Grid.ColumnSpan="3"
+                 HeightRequest="1"
+                 Margin="0,8,0,0"
+                 Color="{StaticResource PillDivider}"/>
+    </Grid>
+</ContentView>

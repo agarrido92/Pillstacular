@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Pillstacular.Services;
 using Pillstacular.Views;
+using Pillstacular.ViewModel;
 
 namespace Pillstacular;
 
@@ -15,20 +16,22 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .ConfigureFonts(fonts =>
             {
-                fonts.AddFont(
-                    "OpenSans-Regular.ttf",
-                    "OpenSansRegular");
-
-                fonts.AddFont(
-                    "OpenSans-Semibold.ttf",
-                    "OpenSansSemibold");
+                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
+                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
         builder.Services.AddSingleton<DatabaseService>();
         builder.Services.AddSingleton<WindowsNotificationService>();
 
-        builder.Services.AddTransient<AddMedicationPage>();
+        builder.Services.AddTransient<MainPageViewModel>();
+        builder.Services.AddTransient<MedicationsViewModel>();
+        builder.Services.AddTransient<AddMedicationViewModel>();
+
+        builder.Services.AddTransient<MainPage>();
         builder.Services.AddTransient<MedicationsPage>();
+        builder.Services.AddTransient<AddMedicationPage>();
+        builder.Services.AddTransient<HistoryPage>();
+        builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

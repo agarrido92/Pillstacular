@@ -1,11 +1,21 @@
-﻿<Application xmlns:local="clr-namespace:Pillstacular"
-             x:Class="Pillstacular.App">
+﻿<Application
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Pillstacular.App">
+
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
-                <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+                <ResourceDictionary
+                    Source="Resources/Styles/Colors.xaml" />
+
+                <ResourceDictionary
+                    Source="Resources/Styles/Styles.xaml" />
+
+                <ResourceDictionary
+                    Source="Resources/Styles/PillstacularTheme.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
+
 </Application>

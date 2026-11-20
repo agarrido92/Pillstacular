@@ -1,66 +1,70 @@
+
 using Pillstacular.Models;
-using Pillstacular.Services;
+using Pillstacular.ViewModel;
 
 namespace Pillstacular.Views;
 
 public partial class MedicationsPage : ContentPage
 {
-    private readonly DatabaseService _databaseService;
+    private readonly MedicationsViewModel _viewModel;
 
-    public MedicationsPage(DatabaseService databaseService)
+    public MedicationsPage(MedicationsViewModel viewModel)
     {
         InitializeComponent();
-        _databaseService = databaseService;
+
+        _viewModel = viewModel;
+        BindingContext = viewModel;
+
+        _viewModel.EditMedicationRequested = EditMedicationAsync;
+        _viewModel.ConfirmDeleteRequested = ConfirmDeleteAsync;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadMedicationsAsync();
+
+        await _viewModel.LoadMedicationsCommand.ExecuteAsync(null);
     }
 
-    private async Task LoadMedicationsAsync()
+    private async Task EditMedicationAsync(Medication medication)
     {
-        var medications = await _databaseService.GetMedicationsAsync();
-
-        MedicationsList.ItemsSource = medications
-            .Where(m => m.IsActive)
-            .ToList();
-    }
-
-    private async void OnEditClicked(object? sender, EventArgs e)
-    {
-        if (sender is not Button button ||
-            button.CommandParameter is not Medication medication)
+        var parameters = new Dictionary<string, object>
         {
-            return;
-        }
+            ["Medication"] = medication
+        };
 
-        await Navigation.PushAsync(
-            new AddMedicationPage(_databaseService, medication));
+        await Shell.Current.GoToAsync(
+            nameof(AddMedicationPage),
+            parameters);
     }
 
-    private async void OnDeleteClicked(object? sender, EventArgs e)
+    private async Task<bool> ConfirmDeleteAsync(Medication medication)
     {
-        if (sender is not Button button ||
-            button.CommandParameter is not Medication medication)
-        {
-            return;
-        }
-
-        bool confirmed = await DisplayAlertAsync(
+        return await DisplayAlert(
             "Delete Medication",
-            $"Remove {medication.Name} from your active medications? Its history will be preserved.",
+            $"Are you sure you want to delete {medication.Name}?",
             "Delete",
             "Cancel");
+    }
 
-        if (!confirmed)
-        {
-            return;
-        }
+    private async void OnAddMedicationClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(AddMedicationPage));
+    }
 
-        await _databaseService.DeleteMedicationAsync(medication);
+    private async void OnHomeClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//mainTabs/home");
+    }
 
-        await LoadMedicationsAsync();
+    private async void OnHistoryClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//mainTabs/history");
     }
 }

@@ -1,0 +1,112 @@
+
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Pillstacular.Views.BottomNavigation"
+    BackgroundColor="{StaticResource PillBackground}">
+
+    <Grid RowDefinitions="1,Auto"
+          RowSpacing="0">
+
+        <BoxView Grid.Row="0"
+                 HeightRequest="1"
+                 Color="{StaticResource PillDivider}" />
+
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,*,*"
+              ColumnSpacing="8"
+              Padding="12,10,12,14">
+
+            <!-- HOME -->
+            <VerticalStackLayout Grid.Column="0"
+                                 Spacing="4"
+                                 HorizontalOptions="Center">
+
+                <Border x:Name="HomeHighlight"
+                        WidthRequest="112"
+                        HeightRequest="50"
+                        Padding="0"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 25">
+
+                    <Image Source="tab_home.png"
+                           WidthRequest="36"
+                           HeightRequest="36"
+                           Aspect="AspectFit"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </Border>
+
+                <Label x:Name="HomeLabel"
+                       Text="Home"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center" />
+
+                <VerticalStackLayout.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnHomeTapped" />
+                </VerticalStackLayout.GestureRecognizers>
+            </VerticalStackLayout>
+
+            <!-- MEDICATIONS -->
+            <VerticalStackLayout Grid.Column="1"
+                                 Spacing="4"
+                                 HorizontalOptions="Center">
+
+                <Border x:Name="MedicationsHighlight"
+                        WidthRequest="112"
+                        HeightRequest="50"
+                        Padding="0"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 25">
+
+                    <Image Source="tab_medications.png"
+                           WidthRequest="36"
+                           HeightRequest="36"
+                           Aspect="AspectFit"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </Border>
+
+                <Label x:Name="MedicationsLabel"
+                       Text="Medications"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center" />
+
+                <VerticalStackLayout.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnMedicationsTapped" />
+                </VerticalStackLayout.GestureRecognizers>
+            </VerticalStackLayout>
+
+            <!-- HISTORY -->
+            <VerticalStackLayout Grid.Column="2"
+                                 Spacing="4"
+                                 HorizontalOptions="Center">
+
+                <Border x:Name="HistoryHighlight"
+                        WidthRequest="112"
+                        HeightRequest="50"
+                        Padding="0"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 25">
+
+                    <Image Source="tab_history.png"
+                           WidthRequest="36"
+                           HeightRequest="36"
+                           Aspect="AspectFit"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </Border>
+
+                <Label x:Name="HistoryLabel"
+                       Text="History"
+                       FontSize="13"
+                       HorizontalTextAlignment="Center" />
+
+                <VerticalStackLayout.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnHistoryTapped" />
+                </VerticalStackLayout.GestureRecognizers>
+            </VerticalStackLayout>
+
+        </Grid>
+    </Grid>
+</ContentView>
