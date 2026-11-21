@@ -12,7 +12,6 @@
     <Grid RowDefinitions="Auto,*,Auto"
           RowSpacing="0">
 
-        <!-- HEADER -->
         <Grid Grid.Row="0"
               BackgroundColor="{StaticResource PillPurple}"
               ColumnDefinitions="Auto,*"
@@ -32,13 +31,14 @@
                    VerticalOptions="Center" />
         </Grid>
 
-        <!-- HISTORY CONTENT -->
         <Grid Grid.Row="1"
-              RowDefinitions="Auto,*"
-              RowSpacing="16"
-              Padding="22,24,22,12">
+              RowDefinitions="Auto,Auto,*"
+              RowSpacing="10"
+              Padding="22,20,22,12">
 
-            <VerticalStackLayout Spacing="5">
+            <VerticalStackLayout Grid.Row="0"
+                                 Spacing="5">
+
                 <Label Text="History"
                        FontSize="28"
                        FontAttributes="Bold"
@@ -49,98 +49,317 @@
                        TextColor="{StaticResource PillDeep}" />
             </VerticalStackLayout>
 
-            <CollectionView Grid.Row="1"
-                            x:Name="HistoryList"
-                            SelectionMode="None"
-                            ItemSizingStrategy="MeasureAllItems">
+            <!-- Header remains visible in both modes -->
+            <Border Grid.Row="1"
+                    BackgroundColor="White"
+                    Stroke="{StaticResource PillDivider}"
+                    StrokeShape="RoundRectangle 16">
 
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <VerticalStackLayout Spacing="0">
+                <Grid Padding="8,4"
+                      MinimumHeightRequest="48">
 
-                            <Grid ColumnDefinitions="52,*,Auto"
-                                  ColumnSpacing="12"
-                                  Padding="0,12">
+                    <!-- Expanded month navigation -->
+                    <Grid x:Name="ExpandedHeader"
+                          ColumnDefinitions="44,*,44"
+                          ColumnSpacing="4">
 
-                                <Border Grid.Column="0"
-                                        BackgroundColor="{StaticResource PillLavender}"
-                                        StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 12"
-                                        WidthRequest="52"
-                                        HeightRequest="52">
+                        <Button Grid.Column="0"
+                                Text="‹"
+                                FontSize="26"
+                                BackgroundColor="Transparent"
+                                TextColor="{StaticResource PillPurple}"
+                                Padding="0"
+                                Clicked="OnPreviousMonthClicked"
+                                SemanticProperties.Description="Previous month" />
 
-                                    <Image Source="pill_purple.png"
-                                           WidthRequest="30"
-                                           HeightRequest="30"
-                                           HorizontalOptions="Center"
-                                           VerticalOptions="Center" />
-                                </Border>
+                        <Grid Grid.Column="1"
+                              x:Name="MonthTitleViewport"
+                              IsClippedToBounds="True">
 
-                                <VerticalStackLayout Grid.Column="1"
-                                                     Spacing="4"
-                                                     VerticalOptions="Center">
+                            <Label x:Name="MonthTitle"
+                                   FontSize="19"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource PillDeep}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
 
-                                    <Label Text="{Binding MedicationName}"
-                                           FontSize="17"
-                                           FontAttributes="Bold"
-                                           TextColor="{StaticResource PillDeep}" />
+                            <Label x:Name="IncomingMonthTitle"
+                                   FontSize="19"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource PillDeep}"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   IsVisible="False" />
+                        </Grid>
 
-                                    <HorizontalStackLayout Spacing="5">
-                                        <Label Text="{Binding QuantityDisplay}"
-                                               FontSize="13"
-                                               TextColor="{StaticResource PillDeep}" />
+                        <Button Grid.Column="2"
+                                Text="›"
+                                FontSize="26"
+                                BackgroundColor="Transparent"
+                                TextColor="{StaticResource PillPurple}"
+                                Padding="0"
+                                Clicked="OnNextMonthClicked"
+                                SemanticProperties.Description="Next month" />
+                    </Grid>
 
-                                        <Label Text="•"
-                                               FontSize="13"
-                                               TextColor="{StaticResource PillDeep}" />
+                    <!-- Compact header with calendar icon -->
+                    <Grid x:Name="CompactHeader"
+                          ColumnDefinitions="Auto,*,Auto"
+                          ColumnSpacing="12"
+                          Padding="12,0"
+                          IsVisible="False">
 
-                                        <Label Text="{Binding TakenAtDisplay}"
-                                               FontSize="13"
-                                               TextColor="{StaticResource PillDeep}" />
-                                    </HorizontalStackLayout>
-                                </VerticalStackLayout>
+                        <Grid Grid.Column="0"
+                              WidthRequest="24"
+                              HeightRequest="24"
+                              VerticalOptions="Center">
 
-                                <Border Grid.Column="2"
-                                        BackgroundColor="{StaticResource PillLavender}"
-                                        StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 20"
-                                        Padding="10,7"
-                                        VerticalOptions="Center">
+                            <Border Stroke="{StaticResource PillPurple}"
+                                    StrokeThickness="2"
+                                    StrokeShape="RoundRectangle 4"
+                                    Margin="2,4,2,1"
+                                    BackgroundColor="Transparent" />
 
-                                    <Label Text="{Binding ElapsedTime}"
-                                           FontSize="12"
-                                           FontAttributes="Bold"
-                                           TextColor="{StaticResource PillDeep}" />
-                                </Border>
-                            </Grid>
+                            <BoxView Color="{StaticResource PillPurple}"
+                                     HeightRequest="2"
+                                     Margin="4,10,4,0"
+                                     VerticalOptions="Start" />
 
-                            <BoxView HeightRequest="1"
-                                     Color="{StaticResource PillDivider}" />
-                        </VerticalStackLayout>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
+                            <BoxView Color="{StaticResource PillPurple}"
+                                     WidthRequest="2"
+                                     HeightRequest="7"
+                                     Margin="7,0,0,0"
+                                     HorizontalOptions="Start"
+                                     VerticalOptions="Start" />
 
-                <CollectionView.EmptyView>
-                    <VerticalStackLayout Padding="10,80"
-                                         Spacing="12"
-                                         HorizontalOptions="Center">
+                            <BoxView Color="{StaticResource PillPurple}"
+                                     WidthRequest="2"
+                                     HeightRequest="7"
+                                     Margin="0,0,7,0"
+                                     HorizontalOptions="End"
+                                     VerticalOptions="Start" />
+                        </Grid>
 
-                        <Image Source="empty_clock.png"
-                               WidthRequest="52"
-                               HeightRequest="52" />
+                        <Label x:Name="TimelineMonthTitle"
+                               Grid.Column="1"
+                               FontSize="19"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource PillDeep}"
+                               VerticalTextAlignment="Center" />
 
-                        <Label Text="No medication intake history yet."
-                               FontSize="15"
+                        <Label Grid.Column="2"
+                               Text="⌄"
+                               FontSize="25"
                                TextColor="{StaticResource PillPurple}"
-                               HorizontalTextAlignment="Center" />
-                    </VerticalStackLayout>
-                </CollectionView.EmptyView>
-            </CollectionView>
+                               VerticalTextAlignment="Center" />
+
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Tapped="OnExpandCalendarTapped" />
+                        </Grid.GestureRecognizers>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2"
+                  RowDefinitions="Auto,*"
+                  RowSpacing="0">
+
+                <!-- Only this panel collapses; timeline stays in place -->
+                <Grid x:Name="CalendarPanel"
+                      Grid.Row="0"
+                      IsClippedToBounds="True"
+                      RowDefinitions="Auto,Auto"
+                      RowSpacing="10">
+
+                    <Grid Grid.Row="0"
+                          ColumnDefinitions="*,*,*,*,*,*,*"
+                          Padding="10,8,10,0">
+
+                        <Label Grid.Column="0"
+                               Text="Sun"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Grid.Column="1"
+                               Text="Mon"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Grid.Column="2"
+                               Text="Tue"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Grid.Column="3"
+                               Text="Wed"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Grid.Column="4"
+                               Text="Thu"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Grid.Column="5"
+                               Text="Fri"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Grid.Column="6"
+                               Text="Sat"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource PillDeep}" />
+                    </Grid>
+
+                    <Grid Grid.Row="1"
+                          x:Name="CalendarViewport"
+                          Margin="0,0,0,12"
+                          IsClippedToBounds="True">
+
+                        <Grid x:Name="CalendarDays"
+                              ColumnDefinitions="*,*,*,*,*,*,*"
+                              ColumnSpacing="2"
+                              RowSpacing="3" />
+
+                        <Grid x:Name="IncomingCalendarDays"
+                              ColumnDefinitions="*,*,*,*,*,*,*"
+                              ColumnSpacing="2"
+                              RowSpacing="3"
+                              IsVisible="False" />
+                    </Grid>
+                </Grid>
+
+                <!-- Same timeline in both modes -->
+                <CollectionView x:Name="TimelineList"
+                                Grid.Row="1"
+                                SelectionMode="None"
+                                ItemSizingStrategy="MeasureAllItems"
+                                Scrolled="OnTimelineScrolled">
+
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <VerticalStackLayout Spacing="8"
+                                                 Padding="0,7,0,14">
+
+                                <Grid ColumnDefinitions="65,*"
+                                      ColumnSpacing="12">
+
+                                    <!-- Date column -->
+                                    <VerticalStackLayout Grid.Column="0"
+                                                         Spacing="2">
+
+                                        <Border BackgroundColor="{Binding DateBackground}"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 16"
+                                                Padding="5,8">
+
+                                            <VerticalStackLayout Spacing="2">
+
+                                                <Label Text="{Binding DayOfWeek}"
+                                                       FontSize="12"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{Binding DateTextColor}"
+                                                       HorizontalTextAlignment="Center" />
+
+                                                <Label Text="{Binding DayNumber}"
+                                                       FontSize="26"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{Binding DateTextColor}"
+                                                       HorizontalTextAlignment="Center" />
+                                            </VerticalStackLayout>
+                                        </Border>
+
+                                        <Border WidthRequest="6"
+                                                HeightRequest="6"
+                                                StrokeThickness="0"
+                                                BackgroundColor="{StaticResource PillPurple}"
+                                                StrokeShape="RoundRectangle 3"
+                                                HorizontalOptions="Center"
+                                                IsVisible="{Binding HasEntries}" />
+                                    </VerticalStackLayout>
+
+                                    <!-- Day's medication records -->
+                                    <VerticalStackLayout Grid.Column="1"
+                                                         Spacing="8">
+
+                                        <Label Text="{Binding FullDate}"
+                                               FontSize="14"
+                                               FontAttributes="Bold"
+                                               TextColor="{StaticResource PillPurple}" />
+
+                                        <Label Text="No medication intake recorded."
+                                               FontSize="14"
+                                               TextColor="{StaticResource PillDeep}"
+                                               IsVisible="{Binding IsEmpty}" />
+
+                                        <VerticalStackLayout
+                                            BindableLayout.ItemsSource="{Binding Entries}"
+                                            Spacing="8">
+
+                                            <BindableLayout.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BackgroundColor="White"
+                                                            Stroke="{StaticResource PillDivider}"
+                                                            StrokeShape="RoundRectangle 12"
+                                                            Padding="12">
+
+                                                        <Grid ColumnDefinitions="42,*"
+                                                              ColumnSpacing="10">
+
+                                                            <Border Grid.Column="0"
+                                                                    BackgroundColor="{StaticResource PillLavender}"
+                                                                    StrokeThickness="0"
+                                                                    StrokeShape="RoundRectangle 10"
+                                                                    WidthRequest="42"
+                                                                    HeightRequest="42">
+
+                                                                <Image Source="pill_purple.png"
+                                                                       WidthRequest="26"
+                                                                       HeightRequest="26"
+                                                                       HorizontalOptions="Center"
+                                                                       VerticalOptions="Center" />
+                                                            </Border>
+
+                                                            <VerticalStackLayout Grid.Column="1"
+                                                                                 Spacing="3">
+
+                                                                <Label Text="{Binding MedicationName}"
+                                                                       FontSize="16"
+                                                                       FontAttributes="Bold"
+                                                                       TextColor="{StaticResource PillDeep}" />
+
+                                                                <Label Text="{Binding NicknameDisplay}"
+                                                                       FontSize="13"
+                                                                       TextColor="{StaticResource PillPurple}"
+                                                                       IsVisible="{Binding HasNickname}" />
+
+                                                                <Label Text="{Binding QuantityDisplay}"
+                                                                       FontSize="13"
+                                                                       TextColor="{StaticResource PillDeep}" />
+
+                                                                <Label Text="{Binding TakenAtDisplay}"
+                                                                       FontSize="13"
+                                                                       TextColor="{StaticResource PillDeep}" />
+                                                            </VerticalStackLayout>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </BindableLayout.ItemTemplate>
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <BoxView HeightRequest="1"
+                                         Color="{StaticResource PillDivider}" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
         </Grid>
 
-        <!-- BOTTOM NAVIGATION -->
         <views:BottomNavigation Grid.Row="2"
                                 SelectedTab="History" />
-
     </Grid>
 </ContentPage>
