@@ -1,3 +1,4 @@
+
 using SQLite;
 using Pillstacular.Models;
 
@@ -121,5 +122,68 @@ public class DatabaseService
             return await _database!.InsertAsync(entry);
 
         return await _database!.UpdateAsync(entry);
+    }
+
+    // ZIP backup import
+
+    public async Task ReplaceAllDataAsync(
+        List<Medication> medications,
+        List<MedicationSchedule> schedules,
+        List<MedicationEntry> entries)
+    {
+        await InitAsync();
+
+        await _database!.RunInTransactionAsync(connection =>
+        {
+            connection.Execute("DELETE FROM MedicationEntry");
+            connection.Execute("DELETE FROM MedicationSchedule");
+            connection.Execute("DELETE FROM Medication");
+
+            // Preserve original medication IDs.
+            foreach (var medication in medications)
+            {
+                connection.Execute(
+                    @"INSERT INTO Medication
+                      (Id, Name, Nickname, Strength, Unit, Form,
+                       DefaultQuantity, IsAsNeeded, IsActive)
+                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    medication.Id,
+                    medication.Name,
+                    medication.Nickname,
+                    medication.Strength,
+                    medication.Unit,
+                    (int)medication.Form,
+                    medication.DefaultQuantity,
+                    medication.IsAsNeeded,
+                    medication.IsActive);
+            }
+
+            // Preserve schedule IDs and medication relationships.
+            foreach (var schedule in schedules)
+            {
+                connection.Execute(
+                    @"INSERT INTO MedicationSchedule
+                      (Id, MedicationId, ScheduledTime, Quantity, DaysOfWeek)
+                      VALUES (?, ?, ?, ?, ?)",
+                    schedule.Id,
+                    schedule.MedicationId,
+                    schedule.ScheduledTime.Ticks,
+                    schedule.Quantity,
+                    schedule.DaysOfWeek);
+            }
+
+            // Preserve intake IDs and medication relationships.
+            foreach (var entry in entries)
+            {
+                connection.Execute(
+                    @"INSERT INTO MedicationEntry
+                      (Id, MedicationId, TakenAt, QuantityTaken)
+                      VALUES (?, ?, ?, ?)",
+                    entry.Id,
+                    entry.MedicationId,
+                    entry.TakenAt.Ticks,
+                    entry.QuantityTaken);
+            }
+        });
     }
 }

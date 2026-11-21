@@ -41,6 +41,11 @@
                       Padding="0,12"
                       MinimumHeightRequest="104">
 
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer
+                            Tapped="OnExportTapped" />
+                    </Grid.GestureRecognizers>
+
                     <Border Grid.Column="0"
                             BackgroundColor="{StaticResource PillLavender}"
                             StrokeThickness="0"
@@ -85,6 +90,11 @@
                       ColumnSpacing="14"
                       Padding="0,12"
                       MinimumHeightRequest="104">
+
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer
+                            Tapped="OnImportTapped" />
+                    </Grid.GestureRecognizers>
 
                     <Border Grid.Column="0"
                             BackgroundColor="{StaticResource PillLavender}"

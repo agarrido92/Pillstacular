@@ -16,11 +16,17 @@ public static class MauiProgram
             .UseMauiApp<App>()
             .ConfigureFonts(fonts =>
             {
-                fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
-                fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+                fonts.AddFont(
+                    "OpenSans-Regular.ttf",
+                    "OpenSansRegular");
+
+                fonts.AddFont(
+                    "OpenSans-Semibold.ttf",
+                    "OpenSansSemibold");
             });
 
         builder.Services.AddSingleton<DatabaseService>();
+        builder.Services.AddSingleton<CsvBackupService>();
         builder.Services.AddSingleton<WindowsNotificationService>();
 
         builder.Services.AddTransient<MainPageViewModel>();
