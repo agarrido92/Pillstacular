@@ -30,16 +30,58 @@
         </Grid>
 
         <Grid Grid.Row="1"
-              RowDefinitions="Auto,Auto,*"
+              RowDefinitions="Auto,Auto,Auto,*"
               RowSpacing="16"
               Padding="22,24,22,12">
 
-            <Label Text="Medications"
+            <Label Grid.Row="0"
+                   Text="Medications"
                    FontSize="28"
                    FontAttributes="Bold"
                    TextColor="{StaticResource PillDeep}" />
 
-            <Button Grid.Row="1"
+            <!-- One track with a sliding purple indicator -->
+            <Border Grid.Row="1"
+                    HeightRequest="50"
+                    BackgroundColor="{StaticResource PillLavender}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 25">
+
+                <Grid x:Name="MedicationTabTrack"
+                      HeightRequest="50"
+                      ColumnDefinitions="*,*"
+                      Padding="4"
+                      SizeChanged="OnMedicationTabTrackSizeChanged">
+
+                    <Border x:Name="TabIndicator"
+                            Grid.ColumnSpan="2"
+                            BackgroundColor="{StaticResource PillPurple}"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 22"
+                            HorizontalOptions="Start"
+                            VerticalOptions="Fill" />
+
+                    <Button x:Name="ActiveTabButton"
+                            Grid.Column="0"
+                            Text="Active"
+                            BackgroundColor="Transparent"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            CornerRadius="22"
+                            Clicked="OnActiveTabClicked" />
+
+                    <Button x:Name="InactiveTabButton"
+                            Grid.Column="1"
+                            Text="Inactive"
+                            BackgroundColor="Transparent"
+                            TextColor="{StaticResource PillDeep}"
+                            CornerRadius="22"
+                            Clicked="OnInactiveTabClicked" />
+                </Grid>
+            </Border>
+
+            <Button x:Name="AddMedicationButton"
+                    Grid.Row="2"
                     Text="+ Add Medication"
                     BackgroundColor="{StaticResource PillPurple}"
                     TextColor="White"
@@ -47,67 +89,114 @@
                     HeightRequest="48"
                     Clicked="OnAddMedicationClicked" />
 
-            <CollectionView Grid.Row="2"
-                            ItemsSource="{Binding Medications}"
-                            SelectionMode="None"
-                            EmptyView="No medications added yet.">
+            <Grid Grid.Row="3">
 
-                <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <Border BackgroundColor="White"
-                                Stroke="{StaticResource PillDivider}"
-                                StrokeShape="RoundRectangle 14"
-                                Padding="14"
-                                Margin="0,0,0,10">
+                <CollectionView x:Name="ActiveMedicationsList"
+                                IsVisible="True"
+                                ItemsSource="{Binding Medications}"
+                                SelectionMode="None"
+                                EmptyView="No medications added yet.">
 
-                            <Grid ColumnDefinitions="*,Auto"
-                                  ColumnSpacing="12">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="White"
+                                    Stroke="{StaticResource PillDivider}"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="14"
+                                    Margin="0,0,0,10">
 
-                                <VerticalStackLayout Spacing="5">
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="12">
 
-                                    <Label Text="{Binding Name}"
-                                           FontSize="17"
-                                           FontAttributes="Bold"
-                                           TextColor="{StaticResource PillDeep}" />
+                                    <VerticalStackLayout Spacing="5">
 
-                                    <Label Text="{Binding Nickname}"
-                                           FontSize="13"
-                                           TextColor="{StaticResource PillPurple}" />
-
-                                    <HorizontalStackLayout Spacing="5">
-
-                                        <Label Text="{Binding Strength}"
+                                        <Label Text="{Binding Name}"
+                                               FontSize="17"
+                                               FontAttributes="Bold"
                                                TextColor="{StaticResource PillDeep}" />
 
-                                        <Label Text="{Binding Unit}"
+                                        <Label Text="{Binding Nickname}"
+                                               FontSize="13"
+                                               TextColor="{StaticResource PillPurple}" />
+
+                                        <HorizontalStackLayout Spacing="5">
+
+                                            <Label Text="{Binding Strength}"
+                                                   TextColor="{StaticResource PillDeep}" />
+
+                                            <Label Text="{Binding Unit}"
+                                                   TextColor="{StaticResource PillDeep}" />
+                                        </HorizontalStackLayout>
+
+                                        <Label Text="{Binding Form}"
                                                TextColor="{StaticResource PillDeep}" />
-                                    </HorizontalStackLayout>
+                                    </VerticalStackLayout>
 
-                                    <Label Text="{Binding Form}"
-                                           TextColor="{StaticResource PillDeep}" />
-                                </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1"
+                                                         Spacing="8"
+                                                         VerticalOptions="Center">
 
-                                <VerticalStackLayout Grid.Column="1"
-                                                     Spacing="8"
-                                                     VerticalOptions="Center">
+                                        <Button Text="Edit"
+                                                BackgroundColor="{StaticResource PillPurple}"
+                                                TextColor="White"
+                                                Command="{Binding Source={RelativeSource Mode=FindAncestor, AncestorType={x:Type views:MedicationsPage}}, Path=BindingContext.EditMedicationCommand}"
+                                                CommandParameter="{Binding .}" />
 
-                                    <Button Text="Edit"
-                                            BackgroundColor="{StaticResource PillPurple}"
-                                            TextColor="White"
-                                            Command="{Binding Source={RelativeSource Mode=FindAncestor, AncestorType={x:Type views:MedicationsPage}}, Path=BindingContext.EditMedicationCommand}"
-                                            CommandParameter="{Binding .}" />
+                                        <Button Text="Delete"
+                                                BackgroundColor="{StaticResource PillLavender}"
+                                                TextColor="{StaticResource PillDeep}"
+                                                Command="{Binding Source={RelativeSource Mode=FindAncestor, AncestorType={x:Type views:MedicationsPage}}, Path=BindingContext.DeleteMedicationCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
 
-                                    <Button Text="Delete"
+                <CollectionView x:Name="InactiveMedicationsList"
+                                IsVisible="False"
+                                ItemsSource="{Binding InactiveMedications}"
+                                SelectionMode="None"
+                                EmptyView="No inactive medications.">
+
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="White"
+                                    Stroke="{StaticResource PillDivider}"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="14"
+                                    Margin="0,0,0,10">
+
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="12">
+
+                                    <VerticalStackLayout Spacing="5"
+                                                         VerticalOptions="Center">
+
+                                        <Label Text="{Binding Name}"
+                                               FontSize="17"
+                                               FontAttributes="Bold"
+                                               TextColor="{StaticResource PillDeep}" />
+
+                                        <Label Text="{Binding Nickname}"
+                                               FontSize="13"
+                                               TextColor="{StaticResource PillPurple}" />
+                                    </VerticalStackLayout>
+
+                                    <Button Grid.Column="1"
+                                            Text="Reactivate"
                                             BackgroundColor="{StaticResource PillLavender}"
                                             TextColor="{StaticResource PillDeep}"
-                                            Command="{Binding Source={RelativeSource Mode=FindAncestor, AncestorType={x:Type views:MedicationsPage}}, Path=BindingContext.DeleteMedicationCommand}"
-                                            CommandParameter="{Binding .}" />
-                                </VerticalStackLayout>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+                                            Command="{Binding Source={RelativeSource Mode=FindAncestor, AncestorType={x:Type views:MedicationsPage}}, Path=BindingContext.ReactivateMedicationCommand}"
+                                            CommandParameter="{Binding .}"
+                                            VerticalOptions="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
         </Grid>
 
         <views:BottomNavigation Grid.Row="2"
