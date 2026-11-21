@@ -49,7 +49,6 @@
                        TextColor="{StaticResource PillDeep}" />
             </VerticalStackLayout>
 
-            <!-- Header remains visible in both modes -->
             <Border Grid.Row="1"
                     BackgroundColor="White"
                     Stroke="{StaticResource PillDivider}"
@@ -58,7 +57,6 @@
                 <Grid Padding="8,4"
                       MinimumHeightRequest="48">
 
-                    <!-- Expanded month navigation -->
                     <Grid x:Name="ExpandedHeader"
                           ColumnDefinitions="44,*,44"
                           ColumnSpacing="4">
@@ -102,9 +100,8 @@
                                 SemanticProperties.Description="Next month" />
                     </Grid>
 
-                    <!-- Compact header with calendar icon -->
                     <Grid x:Name="CompactHeader"
-                          ColumnDefinitions="Auto,*,Auto"
+                          ColumnDefinitions="Auto,*,32"
                           ColumnSpacing="12"
                           Padding="12,0"
                           IsVisible="False">
@@ -147,11 +144,25 @@
                                TextColor="{StaticResource PillDeep}"
                                VerticalTextAlignment="Center" />
 
-                        <Label Grid.Column="2"
-                               Text="⌄"
-                               FontSize="25"
-                               TextColor="{StaticResource PillPurple}"
-                               VerticalTextAlignment="Center" />
+                        <!-- Centered vector chevron -->
+                        <Grid Grid.Column="2"
+                              WidthRequest="32"
+                              HeightRequest="32"
+                              HorizontalOptions="Center"
+                              VerticalOptions="Center">
+
+                            <Path xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                                  Data="M 6,10 L 16,20 L 26,10"
+                                  Stroke="{StaticResource PillPurple}"
+                                  StrokeThickness="2.5"
+                                  StrokeLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Fill="Transparent"
+                                  WidthRequest="32"
+                                  HeightRequest="32"
+                                  HorizontalOptions="Center"
+                                  VerticalOptions="Center" />
+                        </Grid>
 
                         <Grid.GestureRecognizers>
                             <TapGestureRecognizer
@@ -165,7 +176,6 @@
                   RowDefinitions="Auto,*"
                   RowSpacing="0">
 
-                <!-- Only this panel collapses; timeline stays in place -->
                 <Grid x:Name="CalendarPanel"
                       Grid.Row="0"
                       IsClippedToBounds="True"
@@ -230,7 +240,6 @@
                     </Grid>
                 </Grid>
 
-                <!-- Same timeline in both modes -->
                 <CollectionView x:Name="TimelineList"
                                 Grid.Row="1"
                                 SelectionMode="None"
@@ -245,7 +254,6 @@
                                 <Grid ColumnDefinitions="65,*"
                                       ColumnSpacing="12">
 
-                                    <!-- Date column -->
                                     <VerticalStackLayout Grid.Column="0"
                                                          Spacing="2">
 
@@ -279,7 +287,6 @@
                                                 IsVisible="{Binding HasEntries}" />
                                     </VerticalStackLayout>
 
-                                    <!-- Day's medication records -->
                                     <VerticalStackLayout Grid.Column="1"
                                                          Spacing="8">
 
@@ -324,15 +331,15 @@
                                                             <VerticalStackLayout Grid.Column="1"
                                                                                  Spacing="3">
 
-                                                                <Label Text="{Binding MedicationName}"
+                                                                <Label Text="{Binding PrimaryName}"
                                                                        FontSize="16"
                                                                        FontAttributes="Bold"
                                                                        TextColor="{StaticResource PillDeep}" />
 
-                                                                <Label Text="{Binding NicknameDisplay}"
+                                                                <Label Text="{Binding SecondaryName}"
                                                                        FontSize="13"
                                                                        TextColor="{StaticResource PillPurple}"
-                                                                       IsVisible="{Binding HasNickname}" />
+                                                                       IsVisible="{Binding HasSecondaryName}" />
 
                                                                 <Label Text="{Binding QuantityDisplay}"
                                                                        FontSize="13"

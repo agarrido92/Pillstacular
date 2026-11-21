@@ -25,6 +25,7 @@ public partial class HistoryPage : ContentPage
     private bool _isAnimating;
     private bool _timelineOpen;
     private bool _positioningTimeline;
+    private int _initialPositionVersion;
 
     public HistoryPage(DatabaseService database)
     {
@@ -39,6 +40,16 @@ public partial class HistoryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        if (!_timelineOpen)
+        {
+            _selectedDate = DateTime.Today;
+            _displayedMonth = new DateTime(
+                _selectedDate.Year,
+                _selectedDate.Month,
+                1);
+        }
+
         await LoadHistoryAsync();
     }
 
@@ -59,14 +70,23 @@ public partial class HistoryPage : ContentPage
                 var entries =
                     await _database.GetEntriesAsync(medication.Id);
 
+                bool hasNickname =
+                    !string.IsNullOrWhiteSpace(medication.Nickname);
+
+                string primaryName = hasNickname
+                    ? medication.Nickname!.Trim()
+                    : medication.Name;
+
+                string secondaryName = hasNickname
+                    ? medication.Name
+                    : string.Empty;
+
                 foreach (var entry in entries)
                 {
                     history.Add(new HistoryEntry
                     {
-                        MedicationName = medication.Name,
-
-                        NicknameDisplay =
-                            medication.Nickname ?? string.Empty,
+                        PrimaryName = primaryName,
+                        SecondaryName = secondaryName,
 
                         QuantityDisplay =
                             $"Quantity taken: {entry.QuantityTaken:g}",
@@ -85,8 +105,9 @@ public partial class HistoryPage : ContentPage
             BuildTimeline();
             RenderCalendar();
 
-            if (_timelineOpen)
-                ScrollToSelectedDate();
+            // Initial page load may need a layout pass.
+            // This is separate from the immediate date-tap path.
+            PositionTimelineAfterLoad();
         }
         catch (Exception ex)
         {
@@ -338,7 +359,6 @@ public partial class HistoryPage : ContentPage
                 lastDate = latest;
         }
 
-        var purple = GetThemeColor("PillPurple");
         var deep = GetThemeColor("PillDeep");
 
         for (DateTime date = firstDate;
@@ -391,38 +411,63 @@ public partial class HistoryPage : ContentPage
             date.ToString("MMMM yyyy");
     }
 
-    private void ScrollToSelectedDate()
+    private int GetSelectedDateIndex()
     {
-        int index = -1;
-
         for (int i = 0; i < _timelineDays.Count; i++)
         {
             if (_timelineDays[i].Date == _selectedDate)
-            {
-                index = i;
-                break;
-            }
+                return i;
         }
+
+        return -1;
+    }
+
+    private void PositionTimelineImmediately()
+    {
+        int index = GetSelectedDateIndex();
 
         if (index < 0)
             return;
 
         _positioningTimeline = true;
 
+        TimelineList.ScrollTo(
+            index,
+            position: ScrollToPosition.Start,
+            animate: false);
+
+        HighlightDate(_timelineDays[index].Date);
+    }
+
+    private void PositionTimelineAfterLoad()
+    {
+        int index = GetSelectedDateIndex();
+
+        if (index < 0)
+            return;
+
+        int version = ++_initialPositionVersion;
+
+        _positioningTimeline = true;
+
         TimelineList.Dispatcher.DispatchDelayed(
-            TimeSpan.FromMilliseconds(120),
+            TimeSpan.FromMilliseconds(100),
             () =>
             {
+                if (version != _initialPositionVersion ||
+                    index >= _timelineDays.Count ||
+                    _isAnimating)
+                {
+                    return;
+                }
+
                 TimelineList.ScrollTo(
                     index,
                     position: ScrollToPosition.Start,
                     animate: false);
 
-                HighlightDate(_selectedDate);
-
-                TimelineList.Dispatcher.DispatchDelayed(
-                    TimeSpan.FromMilliseconds(150),
-                    () => _positioningTimeline = false);
+                HighlightDate(_timelineDays[index].Date);
+                _positioningTimeline = false;
             });
     }
 
@@ -431,9 +476,13 @@ public partial class HistoryPage : ContentPage
         if (_isAnimating)
             return;
 
+        // Cancel pending initial-load positioning.
+        _initialPositionVersion++;
+
         DateTime targetMonth =
             new DateTime(date.Year, date.Month, 1);
 
+        // The calendar's own month navigation remains animated.
         if (targetMonth != _displayedMonth)
         {
             await AnimateToMonthAsync(targetMonth, date);
@@ -441,13 +490,11 @@ public partial class HistoryPage : ContentPage
         else
         {
             _selectedDate = date;
-            RenderCalendar();
+            HighlightDate(date);
         }
 
-        HighlightDate(date);
-        ScrollToSelectedDate();
-
-        await CollapseCalendarAsync();
+        // Begin collapse without waiting for timeline positioning.
+        await CollapseCalendarAsync(date);
     }
 
     private Task AnimatePanelHeightAsync(
@@ -477,21 +524,34 @@ public partial class HistoryPage : ContentPage
         return completion.Task;
     }
 
-    private async Task CollapseCalendarAsync()
+    private async Task CollapseCalendarAsync(DateTime date)
     {
         if (_isAnimating || _timelineOpen)
             return;
 
         _isAnimating = true;
+        _positioningTimeline = true;
 
         try
         {
+            _selectedDate = date;
+            HighlightDate(date);
+
             double startHeight =
                 GetPanelHeight(_displayedMonth);
 
-            await AnimatePanelHeightAsync(
-                startHeight,
-                0);
+            // Start the visual transition first.
+            Task collapseAnimation =
+                AnimatePanelHeightAsync(startHeight, 0);
+
+            // Reposition the timeline while the calendar is collapsing.
+            // No 200ms waits or repeated scroll calls.
+            Dispatcher.Dispatch(() =>
+            {
+                PositionTimelineImmediately();
+            });
+
+            await collapseAnimation;
 
             _timelineOpen = true;
 
@@ -500,11 +560,10 @@ public partial class HistoryPage : ContentPage
 
             TimelineMonthTitle.Text =
                 _selectedDate.ToString("MMMM yyyy");
-
-            ScrollToSelectedDate();
         }
         finally
         {
+            _positioningTimeline = false;
             _isAnimating = false;
         }
     }
@@ -517,6 +576,7 @@ public partial class HistoryPage : ContentPage
             return;
 
         _isAnimating = true;
+        _positioningTimeline = true;
 
         try
         {
@@ -540,9 +600,12 @@ public partial class HistoryPage : ContentPage
             await AnimatePanelHeightAsync(
                 0,
                 expandedHeight);
+
+            PositionTimelineImmediately();
         }
         finally
         {
+            _positioningTimeline = false;
             _isAnimating = false;
         }
     }
@@ -624,25 +687,25 @@ public partial class HistoryPage : ContentPage
             MonthTitle.TranslationX = 0;
 
             await Task.WhenAll(
-                CalendarDays.TranslateTo(
+                CalendarDays.TranslateToAsync(
                     -direction * calendarWidth,
                     0,
                     AnimationDuration,
                     Easing.CubicInOut),
 
-                IncomingCalendarDays.TranslateTo(
+                IncomingCalendarDays.TranslateToAsync(
                     0,
                     0,
                     AnimationDuration,
                     Easing.CubicInOut),
 
-                MonthTitle.TranslateTo(
+                MonthTitle.TranslateToAsync(
                     -direction * titleWidth,
                     0,
                     AnimationDuration,
                     Easing.CubicInOut),
 
-                IncomingMonthTitle.TranslateTo(
+                IncomingMonthTitle.TranslateToAsync(
                     0,
                     0,
                     AnimationDuration,
@@ -654,7 +717,9 @@ public partial class HistoryPage : ContentPage
 
             RenderCalendar();
             HighlightDate(targetDate);
-            ScrollToSelectedDate();
+
+            if (!_timelineOpen)
+                PositionTimelineImmediately();
         }
         finally
         {
@@ -689,6 +754,8 @@ public partial class HistoryPage : ContentPage
         if (_isAnimating)
             return;
 
+        _initialPositionVersion++;
+
         DateTime targetMonth =
             _displayedMonth.AddMonths(offset);
 
@@ -704,14 +771,14 @@ public partial class HistoryPage : ContentPage
     {
         public DateTime TakenAt { get; set; }
 
-        public string MedicationName { get; set; } =
+        public string PrimaryName { get; set; } =
             string.Empty;
 
-        public string NicknameDisplay { get; set; } =
+        public string SecondaryName { get; set; } =
             string.Empty;
 
-        public bool HasNickname =>
-            !string.IsNullOrWhiteSpace(NicknameDisplay);
+        public bool HasSecondaryName =>
+            !string.IsNullOrWhiteSpace(SecondaryName);
 
         public string QuantityDisplay { get; set; } =
             string.Empty;

@@ -9,8 +9,7 @@
     Shell.TabBarIsVisible="False"
     BackgroundColor="{StaticResource PillBackground}">
 
-    <Grid RowDefinitions="Auto,*,Auto"
-          RowSpacing="0">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="0">
 
         <Grid Grid.Row="0"
               BackgroundColor="{StaticResource PillPurple}"
@@ -39,13 +38,13 @@
         </Grid>
 
         <Grid Grid.Row="1"
-              RowDefinitions="Auto,*"
-              RowSpacing="18"
+              RowDefinitions="Auto,Auto,*"
+              RowSpacing="16"
               Padding="22,24,22,12"
               MaximumWidthRequest="600"
               HorizontalOptions="Fill">
 
-            <VerticalStackLayout Spacing="5">
+            <VerticalStackLayout Grid.Row="0" Spacing="5">
                 <Label Text="Home"
                        FontSize="28"
                        FontAttributes="Bold"
@@ -56,7 +55,17 @@
                        TextColor="{StaticResource PillDeep}" />
             </VerticalStackLayout>
 
-            <CollectionView Grid.Row="1"
+            <Button Grid.Row="1"
+                    x:Name="RecordIntakeButton"
+                    Text="+ Record Intake"
+                    BackgroundColor="{StaticResource PillPurple}"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="12"
+                    HeightRequest="48"
+                    Clicked="OnRecordIntakeClicked" />
+
+            <CollectionView Grid.Row="2"
                             ItemsSource="{Binding RecentIntakes}"
                             SelectionMode="None"
                             ItemSizingStrategy="MeasureAllItems">
@@ -64,11 +73,13 @@
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <VerticalStackLayout Spacing="0">
+
                             <Grid ColumnDefinitions="52,*,Auto"
                                   ColumnSpacing="12"
                                   Padding="0,12">
 
-                                <Border BackgroundColor="{StaticResource PillLavender}"
+                                <Border Grid.Column="0"
+                                        BackgroundColor="{StaticResource PillLavender}"
                                         StrokeThickness="0"
                                         StrokeShape="RoundRectangle 12"
                                         WidthRequest="52"
@@ -76,7 +87,9 @@
 
                                     <Image Source="pill_purple.png"
                                            WidthRequest="30"
-                                           HeightRequest="30" />
+                                           HeightRequest="30"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center" />
                                 </Border>
 
                                 <VerticalStackLayout Grid.Column="1"
@@ -132,7 +145,7 @@
                                WidthRequest="52"
                                HeightRequest="52" />
 
-                        <Label Text="No more entries in the last 24 hours."
+                        <Label Text="No entries in the last 24 hours."
                                FontSize="15"
                                TextColor="{StaticResource PillPurple}"
                                HorizontalTextAlignment="Center" />
@@ -144,5 +157,95 @@
         <views:BottomNavigation Grid.Row="2"
                                 SelectedTab="Home" />
 
+        <!-- Intake form overlay -->
+        <Grid x:Name="IntakeOverlay"
+              Grid.RowSpan="3"
+              BackgroundColor="#99000000"
+              IsVisible="False"
+              Padding="20">
+
+            <Border BackgroundColor="{StaticResource PillBackground}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="20"
+                    MaximumWidthRequest="480"
+                    VerticalOptions="Center"
+                    HorizontalOptions="Fill">
+
+                <ScrollView MaximumHeightRequest="650">
+                    <VerticalStackLayout Spacing="14">
+
+                        <Label Text="Record Medication Intake"
+                               FontSize="23"
+                               FontAttributes="Bold"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Label Text="Medication"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Picker x:Name="MedicationPicker"
+                                Title="Select medication"
+                                BackgroundColor="White"
+                                TextColor="{StaticResource PillDeep}"
+                                SelectedIndexChanged="OnMedicationSelected" />
+
+                        <Label Text="Quantity taken"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Entry x:Name="QuantityEntry"
+                               Keyboard="Numeric"
+                               Placeholder="Quantity"
+                               BackgroundColor="White"
+                               TextColor="{StaticResource PillDeep}" />
+
+                        <Grid ColumnDefinitions="*,*"
+                              ColumnSpacing="12">
+
+                            <VerticalStackLayout Grid.Column="0"
+                                                 Spacing="6">
+
+                                <Label Text="Date taken"
+                                       TextColor="{StaticResource PillDeep}" />
+
+                                <DatePicker x:Name="IntakeDatePicker"
+                                            BackgroundColor="White"
+                                            TextColor="{StaticResource PillDeep}" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Grid.Column="1"
+                                                 Spacing="6">
+
+                                <Label Text="Time taken"
+                                       TextColor="{StaticResource PillDeep}" />
+
+                                <TimePicker x:Name="IntakeTimePicker"
+                                            BackgroundColor="White"
+                                            TextColor="{StaticResource PillDeep}" />
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*"
+                              ColumnSpacing="12"
+                              Margin="0,10,0,0">
+
+                            <Button Grid.Column="0"
+                                    Text="Cancel"
+                                    BackgroundColor="{StaticResource PillLavender}"
+                                    TextColor="{StaticResource PillDeep}"
+                                    CornerRadius="12"
+                                    Clicked="OnCancelIntakeClicked" />
+
+                            <Button x:Name="SaveIntakeButton"
+                                    Grid.Column="1"
+                                    Text="Save Intake"
+                                    BackgroundColor="{StaticResource PillPurple}"
+                                    TextColor="White"
+                                    CornerRadius="12"
+                                    Clicked="OnSaveIntakeClicked" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
     </Grid>
 </ContentPage>
