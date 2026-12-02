@@ -144,15 +144,13 @@
                                TextColor="{StaticResource PillDeep}"
                                VerticalTextAlignment="Center" />
 
-                        <!-- Centered vector chevron -->
                         <Grid Grid.Column="2"
                               WidthRequest="32"
                               HeightRequest="32"
                               HorizontalOptions="Center"
                               VerticalOptions="Center">
 
-                            <Path xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-                                  Data="M 6,10 L 16,20 L 26,10"
+                            <Path Data="M 6,10 L 16,20 L 26,10"
                                   Stroke="{StaticResource PillPurple}"
                                   StrokeThickness="2.5"
                                   StrokeLineCap="Round"
@@ -311,7 +309,7 @@
                                                             StrokeShape="RoundRectangle 12"
                                                             Padding="12">
 
-                                                        <Grid ColumnDefinitions="42,*"
+                                                        <Grid ColumnDefinitions="42,*,Auto"
                                                               ColumnSpacing="10">
 
                                                             <Border Grid.Column="0"
@@ -348,6 +346,33 @@
                                                                 <Label Text="{Binding TakenAtDisplay}"
                                                                        FontSize="13"
                                                                        TextColor="{StaticResource PillDeep}" />
+                                                            </VerticalStackLayout>
+
+                                                            <VerticalStackLayout Grid.Column="2"
+                                                                                 Spacing="4"
+                                                                                 VerticalOptions="Center">
+
+                                                                <Button Text="Edit"
+                                                                        FontSize="13"
+                                                                        BackgroundColor="{StaticResource PillLavender}"
+                                                                        TextColor="{StaticResource PillDeep}"
+                                                                        CornerRadius="10"
+                                                                        MinimumHeightRequest="44"
+                                                                        Padding="10,4"
+                                                                        CommandParameter="{Binding .}"
+                                                                        Clicked="OnEditEntryClicked"
+                                                                        SemanticProperties.Description="Edit medication intake" />
+
+                                                                <Button Text="Delete"
+                                                                        FontSize="13"
+                                                                        BackgroundColor="Transparent"
+                                                                        TextColor="{StaticResource PillPurple}"
+                                                                        CornerRadius="10"
+                                                                        MinimumHeightRequest="44"
+                                                                        Padding="10,4"
+                                                                        CommandParameter="{Binding .}"
+                                                                        Clicked="OnDeleteEntryClicked"
+                                                                        SemanticProperties.Description="Delete medication intake" />
                                                             </VerticalStackLayout>
                                                         </Grid>
                                                     </Border>

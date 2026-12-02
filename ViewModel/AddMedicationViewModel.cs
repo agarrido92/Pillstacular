@@ -1,4 +1,3 @@
-
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,6 +10,7 @@ namespace Pillstacular.ViewModel;
 public partial class AddMedicationViewModel : ObservableObject
 {
     private readonly DatabaseService _databaseService;
+    private readonly AndroidNotificationService _androidNotificationService;
     private Medication? _editingMedication;
 
     public Func<string, string, Task>? ShowAlertRequested { get; set; }
@@ -67,9 +67,12 @@ public partial class AddMedicationViewModel : ObservableObject
     public ObservableCollection<ReminderTimeItem> ReminderTimes
         { get; } = new();
 
-    public AddMedicationViewModel(DatabaseService databaseService)
+    public AddMedicationViewModel(
+        DatabaseService databaseService,
+        AndroidNotificationService androidNotificationService)
     {
         _databaseService = databaseService;
+        _androidNotificationService = androidNotificationService;
     }
 
     public async Task InitializeAsync(Medication? medication)
@@ -284,6 +287,10 @@ public partial class AddMedicationViewModel : ObservableObject
                     await _databaseService.SaveScheduleAsync(schedule);
                 }
             }
+
+#if ANDROID
+            await _androidNotificationService.RestartAsync();
+#endif
 
             await ShowAlertAsync(
                 "Success",

@@ -11,25 +11,97 @@ public partial class MainPage : ContentPage
 {
     private readonly MainPageViewModel _viewModel;
     private readonly DatabaseService _database;
+    private readonly ScheduledDoseService _scheduledDoseService;
+
     private readonly List<Medication> _availableMedications = new();
 
     private bool _savingIntake;
+    private bool _checkingScheduledDoses;
 
     public MainPage(
         MainPageViewModel viewModel,
-        DatabaseService database)
+        DatabaseService database,
+        ScheduledDoseService scheduledDoseService)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _database = database;
+        _scheduledDoseService = scheduledDoseService;
+
         BindingContext = viewModel;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
         await _viewModel.LoadRecentIntakesCommand.ExecuteAsync(null);
+        await CheckScheduledDosesAsync();
+    }
+
+    private async Task CheckScheduledDosesAsync()
+    {
+        if (_checkingScheduledDoses)
+            return;
+
+        _checkingScheduledDoses = true;
+
+        try
+        {
+            var pendingDoses =
+                await _scheduledDoseService.GetPendingDosesAsync();
+
+            foreach (var dose in pendingDoses)
+            {
+                if (DateTime.Now >= dose.ExpiresAt)
+                    continue;
+
+                string medicationName = dose.DisplayName;
+
+                string message =
+                    $"{medicationName}\n\n" +
+                    $"Scheduled time: {dose.ScheduledTimeDisplay}\n" +
+                    $"{dose.QuantityDisplay}\n\n" +
+                    "Have you taken this medication?";
+
+                bool confirmed = await DisplayAlertAsync(
+                    "Scheduled Medication",
+                    message,
+                    "Yes, Taken",
+                    "Not Yet");
+
+                if (!confirmed)
+                    continue;
+
+                bool saved =
+                    await _scheduledDoseService.ConfirmTakenAsync(dose);
+
+                if (!saved)
+                {
+                    await DisplayAlertAsync(
+                        "Confirmation Unavailable",
+                        "This scheduled dose is no longer available for confirmation.",
+                        "OK");
+
+                    continue;
+                }
+
+                await _viewModel.LoadRecentIntakesCommand
+                    .ExecuteAsync(null);
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync(
+                "Unable to Check Scheduled Medications",
+                ex.Message,
+                "OK");
+        }
+        finally
+        {
+            _checkingScheduledDoses = false;
+        }
     }
 
     private async void OnRecordIntakeClicked(
@@ -52,6 +124,7 @@ public partial class MainPage : ContentPage
                     "No Active Medications",
                     "Add a medication before recording an intake.",
                     "OK");
+
                 return;
             }
 
@@ -139,6 +212,7 @@ public partial class MainPage : ContentPage
                 "Medication Required",
                 "Select a medication.",
                 "OK");
+
             return;
         }
 
@@ -154,6 +228,7 @@ public partial class MainPage : ContentPage
                 "Invalid Quantity",
                 "Enter a quantity greater than zero.",
                 "OK");
+
             return;
         }
 
@@ -167,6 +242,7 @@ public partial class MainPage : ContentPage
                 "Invalid Date or Time",
                 "Medication intake cannot be recorded in the future.",
                 "OK");
+
             return;
         }
 

@@ -124,6 +124,15 @@ public class DatabaseService
         return await _database!.UpdateAsync(entry);
     }
 
+    public async Task<int> DeleteEntryAsync(int entryId)
+    {
+        await InitAsync();
+
+        return await _database!
+            .Table<MedicationEntry>()
+            .DeleteAsync(e => e.Id == entryId);
+    }
+
     // ZIP backup import
 
     public async Task ReplaceAllDataAsync(

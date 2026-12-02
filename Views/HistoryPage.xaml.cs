@@ -1,5 +1,6 @@
-
 using Pillstacular.Services;
+using Pillstacular.Models;
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -8,141 +9,142 @@ namespace Pillstacular.Views;
 
 public partial class HistoryPage : ContentPage
 {
-    private const uint AnimationDuration = 260;
-    private const double CalendarRowHeight = 48;
-    private const double CalendarRowSpacing = 3;
-    private const double CalendarExtraHeight = 52;
-
     private readonly DatabaseService _database;
-    private readonly List<HistoryEntry> _allHistory = new();
+
     private readonly ObservableCollection<HistoryDay> _timelineDays = new();
+    private readonly List<HistoryEntry> _allHistory = new();
+    private readonly HashSet<DateTime> _datesWithEntries = new();
 
     private DateTime _selectedDate = DateTime.Today;
-    private DateTime _displayedMonth =
-        new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime _displayedMonth = new(
+        DateTime.Today.Year,
+        DateTime.Today.Month,
+        1);
 
     private HistoryDay? _highlightedDay;
-    private bool _isAnimating;
+
     private bool _timelineOpen;
+    private bool _isAnimating;
     private bool _positioningTimeline;
+
     private int _initialPositionVersion;
+
+    private const uint AnimationDuration = 220;
+    private const double CalendarRowHeight = 37;
+    private const double CalendarRowSpacing = 3;
+    private const double CalendarTopHeight = 37;
+    private const double CalendarBottomMargin = 12;
+    private const double CalendarRowGap = 10;
 
     public HistoryPage(DatabaseService database)
     {
         InitializeComponent();
 
         _database = database;
-        TimelineList.ItemsSource = _timelineDays;
 
-        RenderCalendar();
+        TimelineList.ItemsSource = _timelineDays;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
 
-        if (!_timelineOpen)
-        {
-            _selectedDate = DateTime.Today;
-            _displayedMonth = new DateTime(
-                _selectedDate.Year,
-                _selectedDate.Month,
-                1);
-        }
-
         await LoadHistoryAsync();
-    }
-
-    private Color GetThemeColor(string key)
-    {
-        return (Color)Application.Current!.Resources[key];
     }
 
     private async Task LoadHistoryAsync()
     {
-        try
+        _allHistory.Clear();
+        _datesWithEntries.Clear();
+
+        var medications = await _database.GetMedicationsAsync();
+
+        foreach (var medication in medications)
         {
-            var history = new List<HistoryEntry>();
-            var medications = await _database.GetMedicationsAsync();
+            var entries = await _database.GetEntriesAsync(
+                medication.Id);
 
-            foreach (var medication in medications)
-            {
-                var entries =
-                    await _database.GetEntriesAsync(medication.Id);
-
-                bool hasNickname =
-                    !string.IsNullOrWhiteSpace(medication.Nickname);
-
-                string primaryName = hasNickname
-                    ? medication.Nickname!.Trim()
+            string primaryName =
+                !string.IsNullOrWhiteSpace(medication.Nickname)
+                    ? medication.Nickname
                     : medication.Name;
 
-                string secondaryName = hasNickname
+            string secondaryName =
+                !string.IsNullOrWhiteSpace(medication.Nickname)
                     ? medication.Name
                     : string.Empty;
 
-                foreach (var entry in entries)
+            foreach (var entry in entries)
+            {
+                _datesWithEntries.Add(entry.TakenAt.Date);
+
+                _allHistory.Add(new HistoryEntry
                 {
-                    history.Add(new HistoryEntry
-                    {
-                        PrimaryName = primaryName,
-                        SecondaryName = secondaryName,
-
-                        QuantityDisplay =
-                            $"Quantity taken: {entry.QuantityTaken:g}",
-
-                        TakenAtDisplay =
-                            entry.TakenAt.ToString("h:mm tt"),
-
-                        TakenAt = entry.TakenAt
-                    });
-                }
+                    EntryId = entry.Id,
+                    MedicationId = medication.Id,
+                    QuantityTaken = entry.QuantityTaken,
+                    PrimaryName = primaryName,
+                    SecondaryName = secondaryName,
+                    QuantityDisplay =
+                        $"{entry.QuantityTaken:G} taken",
+                    TakenAtDisplay =
+                        entry.TakenAt.ToString("h:mm tt"),
+                    TakenAt = entry.TakenAt
+                });
             }
-
-            _allHistory.Clear();
-            _allHistory.AddRange(history);
-
-            BuildTimeline();
-            RenderCalendar();
-
-            // Initial page load may need a layout pass.
-            // This is separate from the immediate date-tap path.
-            PositionTimelineAfterLoad();
         }
-        catch (Exception ex)
-        {
-            await DisplayAlertAsync(
-                "Unable to Load History",
-                ex.Message,
-                "OK");
-        }
+
+        _allHistory.Sort(
+            (left, right) =>
+                left.TakenAt.CompareTo(right.TakenAt));
+
+        BuildTimeline();
+        RenderCalendar();
+
+        PositionTimelineAfterLoad();
     }
 
-    private static int GetWeekCount(DateTime month)
+    private Color GetThemeColor(string key)
     {
-        var firstDay =
-            new DateTime(month.Year, month.Month, 1);
+        if (Application.Current?.Resources.TryGetValue(
+                key, out object? resource) == true &&
+            resource is Color color)
+        {
+            return color;
+        }
 
-        int leadingDays = (int)firstDay.DayOfWeek;
+        return Colors.Black;
+    }
 
-        int daysInMonth = DateTime.DaysInMonth(
-            month.Year, month.Month);
+    private int GetCalendarRowCount(DateTime month)
+    {
+        int firstDayOffset =
+            (int)new DateTime(
+                month.Year,
+                month.Month,
+                1).DayOfWeek;
+
+        int daysInMonth =
+            DateTime.DaysInMonth(month.Year, month.Month);
 
         return (int)Math.Ceiling(
-            (leadingDays + daysInMonth) / 7.0);
+            (firstDayOffset + daysInMonth) / 7.0);
     }
 
-    private static double GetCalendarHeight(DateTime month)
+    private double GetCalendarHeight(DateTime month)
     {
-        int rows = GetWeekCount(month);
+        int rows = GetCalendarRowCount(month);
 
-        return rows * CalendarRowHeight
-            + (rows - 1) * CalendarRowSpacing;
+        return rows * CalendarRowHeight +
+               (rows - 1) * CalendarRowSpacing;
     }
 
     private double GetPanelHeight(DateTime month)
     {
-        return GetCalendarHeight(month) + CalendarExtraHeight;
+        return CalendarTopHeight +
+               CalendarRowGap +
+               GetCalendarHeight(month) +
+               CalendarBottomMargin;
     }
 
     private void RenderCalendar()
@@ -150,70 +152,76 @@ public partial class HistoryPage : ContentPage
         MonthTitle.Text =
             _displayedMonth.ToString("MMMM yyyy");
 
+        TimelineMonthTitle.Text =
+            _selectedDate.ToString("MMMM yyyy");
+
         BuildCalendar(CalendarDays, _displayedMonth);
 
-        CalendarViewport.HeightRequest =
+        double calendarHeight =
             GetCalendarHeight(_displayedMonth);
 
-        if (!_timelineOpen)
-        {
-            CalendarPanel.HeightRequest =
-                GetPanelHeight(_displayedMonth);
-        }
+        CalendarViewport.HeightRequest = calendarHeight;
 
-        CalendarDays.TranslationX = 0;
-        IncomingCalendarDays.TranslationX = 0;
-        IncomingCalendarDays.IsVisible = false;
-
-        MonthTitle.TranslationX = 0;
-        IncomingMonthTitle.TranslationX = 0;
-        IncomingMonthTitle.IsVisible = false;
+        CalendarPanel.HeightRequest =
+            _timelineOpen
+                ? 0
+                : GetPanelHeight(_displayedMonth);
     }
 
-    private void BuildCalendar(Grid calendar, DateTime month)
+    private void BuildCalendar(
+        Grid calendar,
+        DateTime month)
     {
         calendar.Children.Clear();
         calendar.RowDefinitions.Clear();
 
-        var firstDay =
-            new DateTime(month.Year, month.Month, 1);
+        int rowCount = GetCalendarRowCount(month);
 
-        int leadingDays = (int)firstDay.DayOfWeek;
-        int numberOfRows = GetWeekCount(month);
-        int totalCells = numberOfRows * 7;
-
-        DateTime firstVisibleDate =
-            firstDay.AddDays(-leadingDays);
-
-        for (int row = 0; row < numberOfRows; row++)
+        for (int row = 0; row < rowCount; row++)
         {
-            calendar.RowDefinitions.Add(new RowDefinition
-            {
-                Height = new GridLength(CalendarRowHeight)
-            });
+            calendar.RowDefinitions.Add(
+                new RowDefinition
+                {
+                    Height = new GridLength(
+                        CalendarRowHeight)
+                });
         }
 
-        var datesWithEntries = _allHistory
-            .Select(item => item.TakenAt.Date)
-            .ToHashSet();
+        DateTime firstDay = new(
+            month.Year,
+            month.Month,
+            1);
+
+        int firstDayOffset = (int)firstDay.DayOfWeek;
+
+        DateTime firstVisibleDate =
+            firstDay.AddDays(-firstDayOffset);
 
         var purple = GetThemeColor("PillPurple");
         var deep = GetThemeColor("PillDeep");
 
-        for (int position = 0; position < totalCells; position++)
+        for (int index = 0;
+             index < rowCount * 7;
+             index++)
         {
-            DateTime date = firstVisibleDate.AddDays(position);
+            DateTime date =
+                firstVisibleDate.AddDays(index);
 
-            int row = position / 7;
-            int column = position % 7;
+            int row = index / 7;
+            int column = index % 7;
 
             bool isCurrentMonth =
-                date.Year == month.Year &&
-                date.Month == month.Month;
+                date.Month == month.Month &&
+                date.Year == month.Year;
 
-            bool isSelected = date == _selectedDate;
-            bool isToday = date == DateTime.Today;
-            bool hasEntries = datesWithEntries.Contains(date);
+            bool isSelected =
+                date.Date == _selectedDate.Date;
+
+            bool isToday =
+                date.Date == DateTime.Today;
+
+            bool hasEntries =
+                _datesWithEntries.Contains(date.Date);
 
             var dayContainer = new Grid
             {
@@ -767,8 +775,108 @@ public partial class HistoryPage : ContentPage
         await AnimateToMonthAsync(targetMonth, targetDate);
     }
 
+    private async void OnEditEntryClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: HistoryEntry item })
+            return;
+
+        try
+        {
+            string? quantityText = await DisplayPromptAsync(
+                "Edit intake", "Quantity taken:",
+                "Next", "Cancel", keyboard: Keyboard.Numeric,
+                initialValue: item.QuantityTaken.ToString("G", CultureInfo.CurrentCulture));
+
+            if (quantityText == null)
+                return;
+
+            if (!double.TryParse(quantityText, NumberStyles.Float,
+                    CultureInfo.CurrentCulture, out double quantity) ||
+                !double.IsFinite(quantity) || quantity <= 0)
+            {
+                await DisplayAlertAsync("Invalid quantity",
+                    "Enter a positive number.", "OK");
+                return;
+            }
+
+            string? dateText = await DisplayPromptAsync(
+                "Edit intake", "Date (YYYY-MM-DD):",
+                "Next", "Cancel", initialValue: item.TakenAt.ToString("yyyy-MM-dd"));
+
+            if (dateText == null)
+                return;
+
+            if (!DateTime.TryParseExact(dateText, "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None,
+                    out DateTime date))
+            {
+                await DisplayAlertAsync("Invalid date",
+                    "Use YYYY-MM-DD.", "OK");
+                return;
+            }
+
+            string? timeText = await DisplayPromptAsync(
+                "Edit intake", "Time (HH:mm, 24-hour):",
+                "Save", "Cancel", initialValue: item.TakenAt.ToString("HH:mm"));
+
+            if (timeText == null)
+                return;
+
+            if (!TimeSpan.TryParseExact(timeText, @"hh\:mm",
+                    CultureInfo.InvariantCulture, out TimeSpan time) ||
+                time >= TimeSpan.FromDays(1))
+            {
+                await DisplayAlertAsync("Invalid time",
+                    "Use HH:mm (00:00–23:59).", "OK");
+                return;
+            }
+
+            await _database.SaveEntryAsync(new MedicationEntry
+            {
+                Id = item.EntryId,
+                MedicationId = item.MedicationId,
+                QuantityTaken = quantity,
+                TakenAt = date.Add(time)
+            });
+
+            _selectedDate = date;
+            _displayedMonth = new DateTime(date.Year, date.Month, 1);
+            await LoadHistoryAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Unable to edit intake", ex.Message, "OK");
+        }
+    }
+
+    private async void OnDeleteEntryClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: HistoryEntry item })
+            return;
+
+        bool confirmed = await DisplayAlertAsync(
+            "Delete intake", "Delete this recorded intake?",
+            "Delete", "Cancel");
+
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await _database.DeleteEntryAsync(item.EntryId);
+            await LoadHistoryAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Unable to delete intake", ex.Message, "OK");
+        }
+    }
+
     public class HistoryEntry
     {
+        public int EntryId { get; set; }
+        public int MedicationId { get; set; }
+        public double QuantityTaken { get; set; }
         public DateTime TakenAt { get; set; }
 
         public string PrimaryName { get; set; } =

@@ -1,19 +1,23 @@
-﻿
-using Pillstacular.Services;
+﻿using Pillstacular.Services;
 
 namespace Pillstacular;
 
 public partial class App : Application
 {
     private readonly WindowsNotificationService
-        _notificationService;
+        _windowsNotificationService;
+
+    private readonly AndroidNotificationService
+        _androidNotificationService;
 
     public App(
-        WindowsNotificationService notificationService)
+        WindowsNotificationService windowsNotificationService,
+        AndroidNotificationService androidNotificationService)
     {
         InitializeComponent();
 
-        _notificationService = notificationService;
+        _windowsNotificationService = windowsNotificationService;
+        _androidNotificationService = androidNotificationService;
     }
 
     protected override Window CreateWindow(
@@ -21,12 +25,32 @@ public partial class App : Application
     {
         var window = new Window(new AppShell());
 
+#if ANDROID
+        window.Created += async (_, _) =>
+        {
+            try
+            {
+                await _androidNotificationService.StartAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"Android notification startup failed: {ex}");
+            }
+        };
+
+        window.Destroying += (_, _) =>
+        {
+            _androidNotificationService.Stop();
+        };
+#endif
+
 #if WINDOWS
         window.Created += async (_, _) =>
         {
             try
             {
-                await _notificationService.StartAsync();
+                await _windowsNotificationService.StartAsync();
             }
             catch (Exception ex)
             {
@@ -37,7 +61,7 @@ public partial class App : Application
 
         window.Destroying += (_, _) =>
         {
-            _notificationService.Stop();
+            _windowsNotificationService.Stop();
         };
 #endif
 

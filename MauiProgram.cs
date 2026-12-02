@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Pillstacular.Services;
 using Pillstacular.Views;
 using Pillstacular.ViewModel;
@@ -28,6 +27,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<DatabaseService>();
         builder.Services.AddSingleton<CsvBackupService>();
         builder.Services.AddSingleton<WindowsNotificationService>();
+        builder.Services.AddSingleton<ScheduledDoseService>();
+        builder.Services.AddSingleton<AndroidNotificationService>();
 
         builder.Services.AddTransient<MainPageViewModel>();
         builder.Services.AddTransient<MedicationsViewModel>();

@@ -11,7 +11,6 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Pillstacular header -->
         <Grid Grid.Row="0"
               BackgroundColor="{StaticResource PillPurple}"
               ColumnDefinitions="Auto,Auto,*"
@@ -62,13 +61,13 @@
                     FontAttributes="Bold"
                     TextColor="{StaticResource PillDeep}" />
 
-                <!-- Medication Name and Nickname -->
                 <Grid ColumnDefinitions="*,*"
                       ColumnSpacing="12">
 
                     <VerticalStackLayout Grid.Column="0" Spacing="8">
-                        <Label Text="Medication Name"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Label
+                            Text="Medication Name"
+                            TextColor="{StaticResource PillDeep}" />
 
                         <Entry
                             x:Name="NameEntry"
@@ -79,8 +78,9 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Grid.Column="1" Spacing="8">
-                        <Label Text="Nickname (Optional)"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Label
+                            Text="Nickname (Optional)"
+                            TextColor="{StaticResource PillDeep}" />
 
                         <Entry
                             x:Name="NicknameEntry"
@@ -91,10 +91,10 @@
                     </VerticalStackLayout>
                 </Grid>
 
-                <!-- Dosage and Measurement -->
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="Dosage"
-                           TextColor="{StaticResource PillDeep}" />
+                    <Label
+                        Text="Dosage"
+                        TextColor="{StaticResource PillDeep}" />
 
                     <Grid ColumnDefinitions="*,*"
                           ColumnSpacing="12">
@@ -130,13 +130,13 @@
                     </Grid>
                 </VerticalStackLayout>
 
-                <!-- Medication Form and Quantity -->
                 <Grid ColumnDefinitions="*,*"
                       ColumnSpacing="12">
 
                     <VerticalStackLayout Grid.Column="0" Spacing="8">
-                        <Label Text="Medication Form"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Label
+                            Text="Medication Form"
+                            TextColor="{StaticResource PillDeep}" />
 
                         <Picker
                             x:Name="FormPicker"
@@ -159,8 +159,9 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Grid.Column="1" Spacing="8">
-                        <Label Text="Default Quantity"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Label
+                            Text="Default Quantity"
+                            TextColor="{StaticResource PillDeep}" />
 
                         <Entry
                             x:Name="QuantityEntry"
@@ -173,7 +174,6 @@
                     </VerticalStackLayout>
                 </Grid>
 
-                <!-- Scheduled Medication -->
                 <HorizontalStackLayout Spacing="12">
                     <Label
                         Text="Scheduled Medication"
@@ -186,7 +186,6 @@
                         OnColor="{StaticResource PillPurple}" />
                 </HorizontalStackLayout>
 
-                <!-- Scheduling Controls -->
                 <VerticalStackLayout
                     x:Name="ScheduleSection"
                     IsVisible="{Binding IsScheduled}"
@@ -198,73 +197,150 @@
                         TextColor="{StaticResource PillDeep}" />
 
                     <Grid
-                        ColumnDefinitions="*,*,*,*"
-                        RowDefinitions="Auto,Auto"
-                        ColumnSpacing="8"
-                        RowSpacing="12">
+                        ColumnDefinitions="*,*"
+                        RowDefinitions="Auto,Auto,Auto,Auto"
+                        ColumnSpacing="12"
+                        RowSpacing="8">
 
-                        <CheckBox Grid.Row="0" Grid.Column="0"
-                                  IsChecked="{Binding Sunday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="0" Grid.Column="0"
-                               Text="Sun" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Grid Grid.Row="0"
+                              Grid.Column="0"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
 
-                        <CheckBox Grid.Row="0" Grid.Column="1"
-                                  IsChecked="{Binding Monday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="0" Grid.Column="1"
-                               Text="Mon" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Sunday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
 
-                        <CheckBox Grid.Row="0" Grid.Column="2"
-                                  IsChecked="{Binding Tuesday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="0" Grid.Column="2"
-                               Text="Tue" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                            <Label
+                                Grid.Column="1"
+                                Text="Sunday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
 
-                        <CheckBox Grid.Row="0" Grid.Column="3"
-                                  IsChecked="{Binding Wednesday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="0" Grid.Column="3"
-                               Text="Wed" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Grid Grid.Row="0"
+                              Grid.Column="1"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
 
-                        <CheckBox Grid.Row="1" Grid.Column="0"
-                                  IsChecked="{Binding Thursday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="1" Grid.Column="0"
-                               Text="Thu" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Monday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
 
-                        <CheckBox Grid.Row="1" Grid.Column="1"
-                                  IsChecked="{Binding Friday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="1" Grid.Column="1"
-                               Text="Fri" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                            <Label
+                                Grid.Column="1"
+                                Text="Monday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
 
-                        <CheckBox Grid.Row="1" Grid.Column="2"
-                                  IsChecked="{Binding Saturday, Mode=TwoWay}"
-                                  Color="{StaticResource PillPurple}" />
-                        <Label Grid.Row="1" Grid.Column="2"
-                               Text="Sat" Margin="38,0,0,0"
-                               VerticalOptions="Center"
-                               InputTransparent="True"
-                               TextColor="{StaticResource PillDeep}" />
+                        <Grid Grid.Row="1"
+                              Grid.Column="0"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
+
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Tuesday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+
+                            <Label
+                                Grid.Column="1"
+                                Text="Tuesday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
+
+                        <Grid Grid.Row="1"
+                              Grid.Column="1"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
+
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Wednesday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+
+                            <Label
+                                Grid.Column="1"
+                                Text="Wednesday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
+
+                        <Grid Grid.Row="2"
+                              Grid.Column="0"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
+
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Thursday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+
+                            <Label
+                                Grid.Column="1"
+                                Text="Thursday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
+
+                        <Grid Grid.Row="2"
+                              Grid.Column="1"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
+
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Friday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+
+                            <Label
+                                Grid.Column="1"
+                                Text="Friday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
+
+                        <Grid Grid.Row="3"
+                              Grid.Column="0"
+                              ColumnDefinitions="48,*"
+                              ColumnSpacing="4"
+                              MinimumHeightRequest="48">
+
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{Binding Saturday, Mode=TwoWay}"
+                                Color="{StaticResource PillPurple}"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center" />
+
+                            <Label
+                                Grid.Column="1"
+                                Text="Saturday"
+                                VerticalOptions="Center"
+                                TextColor="{StaticResource PillDeep}" />
+                        </Grid>
                     </Grid>
 
                     <Label
@@ -310,7 +386,6 @@
                         HorizontalOptions="Start" />
                 </VerticalStackLayout>
 
-                <!-- Save -->
                 <Button
                     Text="Save Medication"
                     HeightRequest="48"
@@ -319,7 +394,6 @@
                     TextColor="White"
                     Command="{Binding SaveCommand}" />
 
-                <!-- Cancel -->
                 <Button
                     Text="Cancel"
                     HeightRequest="48"
