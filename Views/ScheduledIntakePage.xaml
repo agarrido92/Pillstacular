@@ -1,0 +1,117 @@
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Pillstacular.Views.ScheduledIntakePage"
+    BackgroundColor="Transparent"
+    NavigationPage.HasNavigationBar="False">
+
+    <Grid BackgroundColor="#99000000" Padding="20">
+        <Border
+            BackgroundColor="{StaticResource PillBackground}"
+            StrokeThickness="0"
+            StrokeShape="RoundRectangle 18"
+            Padding="20"
+            MaximumWidthRequest="480"
+            VerticalOptions="Fill"
+            HorizontalOptions="Fill">
+
+            <ScrollView>
+                <VerticalStackLayout Spacing="14">
+
+                    <Label
+                        Text="Record Medication Intake"
+                        FontSize="23"
+                        FontAttributes="Bold"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <Label
+                        Text="Medication"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <Picker
+                        x:Name="MedicationPicker"
+                        BackgroundColor="White"
+                        TextColor="{StaticResource PillDeep}"
+                        IsEnabled="False" />
+
+                    <Label
+                        Text="Quantity taken"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <Entry
+                        x:Name="QuantityEntry"
+                        Keyboard="Numeric"
+                        Placeholder="Quantity"
+                        BackgroundColor="White"
+                        TextColor="{StaticResource PillDeep}" />
+
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        ColumnSpacing="12">
+
+                        <VerticalStackLayout
+                            Grid.Column="0"
+                            Spacing="6">
+
+                            <Label
+                                Text="Date taken"
+                                TextColor="{StaticResource PillDeep}" />
+
+                            <DatePicker
+                                x:Name="TakenDatePicker"
+                                BackgroundColor="White"
+                                TextColor="{StaticResource PillDeep}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout
+                            Grid.Column="1"
+                            Spacing="6">
+
+                            <Label
+                                Text="Time taken"
+                                TextColor="{StaticResource PillDeep}" />
+
+                            <TimePicker
+                                x:Name="TakenTimePicker"
+                                BackgroundColor="White"
+                                TextColor="{StaticResource PillDeep}" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <VerticalStackLayout
+                        Spacing="10"
+                        Margin="0,10,0,0">
+
+                        <Button
+                            x:Name="NotYetButton"
+                            Text="Not Yet"
+                            HeightRequest="48"
+                            BackgroundColor="{StaticResource PillLavender}"
+                            TextColor="{StaticResource PillDeep}"
+                            CornerRadius="12"
+                            Clicked="OnNotYetClicked" />
+
+                        <Button
+                            x:Name="RecordButton"
+                            Text="Record"
+                            HeightRequest="48"
+                            BackgroundColor="{StaticResource PillPurple}"
+                            TextColor="White"
+                            CornerRadius="12"
+                            Clicked="OnRecordClicked" />
+
+                        <Button
+                            x:Name="DismissButton"
+                            Text="Dismiss"
+                            HeightRequest="48"
+                            BackgroundColor="{StaticResource PillLavender}"
+                            TextColor="{StaticResource PillDeep}"
+                            CornerRadius="12"
+                            Clicked="OnDismissClicked" />
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
+    </Grid>
+</ContentPage>

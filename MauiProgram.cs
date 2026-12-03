@@ -27,8 +27,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<DatabaseService>();
         builder.Services.AddSingleton<CsvBackupService>();
         builder.Services.AddSingleton<WindowsNotificationService>();
-        builder.Services.AddSingleton<ScheduledDoseService>();
         builder.Services.AddSingleton<AndroidNotificationService>();
+        builder.Services.AddSingleton<ScheduledReminderStateService>();
+        builder.Services.AddSingleton<ScheduledDoseService>();
+        builder.Services.AddSingleton<ScheduledIntakeNavigationService>();
 
         builder.Services.AddTransient<MainPageViewModel>();
         builder.Services.AddTransient<MedicationsViewModel>();

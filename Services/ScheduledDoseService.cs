@@ -1,25 +1,28 @@
+
 using Pillstacular.Models;
 
 namespace Pillstacular.Services;
 
-public class ScheduledDoseService
+public sealed class ScheduledDoseService
 {
     private readonly DatabaseService _database;
+    private readonly ScheduledReminderStateService _reminderState;
 
     private static readonly TimeSpan ConfirmationWindow =
         TimeSpan.FromHours(4);
 
-    public ScheduledDoseService(DatabaseService database)
+    public ScheduledDoseService(
+        DatabaseService database,
+        ScheduledReminderStateService reminderState)
     {
         _database = database;
+        _reminderState = reminderState;
     }
 
-    public async Task<List<PendingScheduledDose>>
-        GetPendingDosesAsync(DateTime? referenceTime = null)
+    public async Task<List<PendingScheduledDose>> GetPendingDosesAsync(
+        DateTime? referenceTime = null)
     {
         DateTime now = referenceTime ?? DateTime.Now;
-        DateTime earliest = now - ConfirmationWindow;
-
         var pending = new List<PendingScheduledDose>();
 
         var medications = await _database.GetMedicationsAsync();
@@ -29,34 +32,39 @@ public class ScheduledDoseService
             if (!medication.IsActive || medication.IsAsNeeded)
                 continue;
 
-            var schedules = await _database
-                .GetSchedulesAsync(medication.Id);
-
-            var entries = await _database
-                .GetEntriesAsync(medication.Id);
+            var schedules = await _database.GetSchedulesAsync(
+                medication.Id);
 
             foreach (var schedule in schedules)
             {
-                for (DateTime date = earliest.Date;
-                     date <= now.Date;
-                     date = date.AddDays(1))
+                for (int dayOffset = -1; dayOffset <= 0; dayOffset++)
                 {
-                    if (!IsScheduledForDay(schedule, date.DayOfWeek))
+                    DateTime scheduledDate =
+                        now.Date.AddDays(dayOffset);
+
+                    if (!IsScheduledForDay(
+                            schedule,
+                            scheduledDate.DayOfWeek))
+                    {
                         continue;
+                    }
 
                     DateTime scheduledAt =
-                        date.Add(schedule.ScheduledTime);
+                        scheduledDate + schedule.ScheduledTime;
 
-                    if (scheduledAt > now ||
-                        now - scheduledAt >= ConfirmationWindow)
+                    if (now < scheduledAt ||
+                        now >= scheduledAt.Add(ConfirmationWindow))
+                    {
                         continue;
+                    }
 
-                    bool alreadyTaken = entries.Any(entry =>
-                        entry.TakenAt >= scheduledAt &&
-                        entry.TakenAt < scheduledAt + ConfirmationWindow);
-
-                    if (alreadyTaken)
+                    if (!_reminderState.CanOpenScheduledIntake(
+                            schedule.Id,
+                            scheduledAt,
+                            now))
+                    {
                         continue;
+                    }
 
                     pending.Add(new PendingScheduledDose
                     {
@@ -68,7 +76,7 @@ public class ScheduledDoseService
                         Unit = medication.Unit,
                         Quantity = schedule.Quantity,
                         ScheduledAt = scheduledAt,
-                        ExpiresAt = scheduledAt + ConfirmationWindow
+                        ExpiresAt = scheduledAt.Add(ConfirmationWindow)
                     });
                 }
             }
@@ -76,8 +84,58 @@ public class ScheduledDoseService
 
         return pending
             .OrderBy(dose => dose.ScheduledAt)
-            .ThenBy(dose => dose.MedicationName)
             .ToList();
+    }
+
+    public bool ShouldPromptInApp(
+        PendingScheduledDose dose,
+        DateTime? referenceTime = null)
+    {
+        return _reminderState.ShouldPromptInApp(
+            dose.ScheduleId,
+            dose.ScheduledAt,
+            referenceTime);
+    }
+
+    public void MarkPromptShown(PendingScheduledDose dose)
+    {
+        _reminderState.MarkPromptShown(
+            dose.ScheduleId,
+            dose.ScheduledAt);
+    }
+
+    public void MarkNotYet(PendingScheduledDose dose)
+    {
+        _reminderState.MarkNotYet(
+            dose.ScheduleId,
+            dose.ScheduledAt);
+    }
+
+    public void MarkDismissed(PendingScheduledDose dose)
+    {
+        _reminderState.MarkDismissed(
+            dose.ScheduleId,
+            dose.ScheduledAt);
+    }
+
+    public void OnAppPaused()
+    {
+        _reminderState.OnAppPaused();
+    }
+
+    public void OnAppResumed()
+    {
+        _reminderState.OnAppResumed();
+    }
+
+    public bool CanOpenScheduledIntake(
+        PendingScheduledDose dose,
+        DateTime? referenceTime = null)
+    {
+        return _reminderState.CanOpenScheduledIntake(
+            dose.ScheduleId,
+            dose.ScheduledAt,
+            referenceTime);
     }
 
     public async Task<bool> ConfirmTakenAsync(
@@ -86,28 +144,55 @@ public class ScheduledDoseService
     {
         DateTime now = referenceTime ?? DateTime.Now;
 
-        if (now < dose.ScheduledAt ||
-            now >= dose.ExpiresAt)
-        {
-            return false;
-        }
-
-        var pending = await GetPendingDosesAsync(now);
-
-        bool isPending = pending.Any(item =>
-            item.MedicationId == dose.MedicationId &&
-            item.ScheduleId == dose.ScheduleId &&
-            item.ScheduledAt == dose.ScheduledAt);
-
-        if (!isPending)
+        if (!CanOpenScheduledIntake(dose, now))
             return false;
 
-        await _database.SaveEntryAsync(new MedicationEntry
+        var entry = new MedicationEntry
         {
             MedicationId = dose.MedicationId,
             QuantityTaken = dose.Quantity,
             TakenAt = now
-        });
+        };
+
+        await _database.SaveEntryAsync(entry);
+
+        _reminderState.MarkRecorded(
+            dose.ScheduleId,
+            dose.ScheduledAt);
+
+        return true;
+    }
+
+    public async Task<bool> RecordIntakeAsync(
+        PendingScheduledDose dose,
+        double quantity,
+        DateTime takenAt,
+        DateTime? referenceTime = null)
+    {
+        DateTime now = referenceTime ?? DateTime.Now;
+
+        if (!CanOpenScheduledIntake(dose, now))
+            return false;
+
+        if (!double.IsFinite(quantity) ||
+            quantity <= 0 ||
+            takenAt > now)
+        {
+            return false;
+        }
+
+        var entry = new MedicationEntry
+        {
+            MedicationId = dose.MedicationId,
+            QuantityTaken = quantity,
+            TakenAt = takenAt
+        };
+
+        await _database.SaveEntryAsync(entry);
+
+        _reminderState.MarkRecorded(
+            dose.ScheduleId,
+            dose.ScheduledAt);
 
         return true;
     }
@@ -116,6 +201,9 @@ public class ScheduledDoseService
         MedicationSchedule schedule,
         DayOfWeek day)
     {
+        if (string.IsNullOrWhiteSpace(schedule.DaysOfWeek))
+            return false;
+
         var days = schedule.DaysOfWeek.Split(
             ',',
             StringSplitOptions.RemoveEmptyEntries |
@@ -127,22 +215,19 @@ public class ScheduledDoseService
     }
 }
 
-public class PendingScheduledDose
+public sealed class PendingScheduledDose
 {
     public int MedicationId { get; set; }
 
     public int ScheduleId { get; set; }
 
-    public string MedicationName { get; set; } =
-        string.Empty;
+    public string MedicationName { get; set; } = string.Empty;
 
-    public string Nickname { get; set; } =
-        string.Empty;
+    public string Nickname { get; set; } = string.Empty;
 
     public double Strength { get; set; }
 
-    public string Unit { get; set; } =
-        string.Empty;
+    public string Unit { get; set; } = string.Empty;
 
     public double Quantity { get; set; }
 

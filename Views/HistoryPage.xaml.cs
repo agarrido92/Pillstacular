@@ -289,7 +289,8 @@ public partial class HistoryPage : ContentPage
                         },
 
                     HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center
+                    VerticalOptions = LayoutOptions.Center,
+                    TranslationY = -4
                 };
 
                 dayContainer.Add(dot);

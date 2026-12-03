@@ -10,271 +10,256 @@ using Microsoft.Maui.ApplicationModel;
 
 namespace Pillstacular.Services;
 
-public class AndroidNotificationService
+public sealed class AndroidNotificationService
 {
-    private const string ChannelId = "pillstacular_medications";
-    private const string ChannelName = "Medication Reminders";
-    private const string ChannelDescription =
-        "Reminders for scheduled medications.";
-
     private readonly DatabaseService _database;
-
-    private CancellationTokenSource? _cancellationTokenSource;
+    private readonly ScheduledDoseService _scheduledDoses;
 
     private readonly HashSet<string> _sentReminders = new();
+    private readonly object _sync = new();
 
-    private int _notificationId = 1000;
+    private CancellationTokenSource? _cancellation;
+    private Task? _reminderTask;
 
-    public AndroidNotificationService(DatabaseService database)
+    public AndroidNotificationService(
+        DatabaseService database,
+        ScheduledDoseService scheduledDoses)
     {
         _database = database;
+        _scheduledDoses = scheduledDoses;
     }
 
     public void Initialize()
     {
 #if ANDROID
-        CreateNotificationChannel();
-        RequestNotificationPermission();
-#endif
-    }
-
-    public void ShowNotification(string title, string message)
-    {
-#if ANDROID
         var context = Android.App.Application.Context;
 
         var manager = context.GetSystemService(
             Context.NotificationService) as NotificationManager;
 
-        if (manager == null)
+        if (manager is null)
             return;
 
-        if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
-            context.CheckSelfPermission(
-                Android.Manifest.Permission.PostNotifications) !=
-            Permission.Granted)
-        {
-            return;
-        }
-
-        var intent = new Intent(
-            context,
-            typeof(Microsoft.Maui.MauiApplication));
-
-        intent.SetFlags(
-            ActivityFlags.SingleTop |
-            ActivityFlags.ClearTop);
-
-        var pendingIntent = PendingIntent.GetActivity(
-            context,
-            0,
-            context.PackageManager?
-                .GetLaunchIntentForPackage(context.PackageName!) ??
-            intent,
-            PendingIntentFlags.UpdateCurrent |
-            PendingIntentFlags.Immutable);
-
-        var builder = new Notification.Builder(context, ChannelId)
-            .SetContentTitle(title)
-            .SetContentText(message)
-            .SetSmallIcon(Android.Resource.Drawable.IcDialogInfo)
-            .SetAutoCancel(true)
-            .SetContentIntent(pendingIntent);
-
-        manager.Notify(
-            Interlocked.Increment(ref _notificationId),
-            builder.Build());
+        manager.CreateNotificationChannel(
+            new NotificationChannel(
+                MedicationReminderReceiver.ChannelId,
+                "Medication Reminders",
+                NotificationImportance.High)
+            {
+                Description = "Reminders for scheduled medications."
+            });
 #endif
     }
 
-    public Task StartAsync()
+    public async Task StartAsync()
     {
-        Stop();
-
+#if ANDROID
         Initialize();
 
-        _cancellationTokenSource = new CancellationTokenSource();
+        await RequestNotificationPermissionAsync();
 
-        _ = RunReminderLoopAsync(
-            _cancellationTokenSource.Token);
+        lock (_sync)
+        {
+            if (_reminderTask is { IsCompleted: false })
+                return;
 
-        return Task.CompletedTask;
+            _cancellation?.Dispose();
+            _cancellation = new CancellationTokenSource();
+
+            _reminderTask = RunReminderLoopAsync(
+                _cancellation.Token);
+        }
+#endif
+        await Task.CompletedTask;
     }
 
     public void Stop()
     {
-        _cancellationTokenSource?.Cancel();
-        _cancellationTokenSource?.Dispose();
-        _cancellationTokenSource = null;
+        lock (_sync)
+        {
+            _cancellation?.Cancel();
+        }
     }
 
-    public Task RestartAsync()
+    public async Task RestartAsync()
     {
-        return StartAsync();
+        Task? previousTask;
+
+        lock (_sync)
+        {
+            _cancellation?.Cancel();
+            previousTask = _reminderTask;
+        }
+
+        if (previousTask is not null)
+        {
+            try
+            {
+                await previousTask;
+            }
+            catch (System.OperationCanceledException)
+            {
+            }
+        }
+
+        lock (_sync)
+        {
+            _reminderTask = null;
+            _cancellation?.Dispose();
+            _cancellation = null;
+            _sentReminders.Clear();
+        }
+
+        await StartAsync();
     }
 
     private async Task RunReminderLoopAsync(
         CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(
-            TimeSpan.FromSeconds(30));
-
         try
         {
-            await CheckRemindersAsync(DateTime.Now);
+            await CheckRemindersAsync(cancellationToken);
+
+            using var timer = new PeriodicTimer(
+                TimeSpan.FromSeconds(30));
 
             while (await timer.WaitForNextTickAsync(
                 cancellationToken))
             {
-                await CheckRemindersAsync(DateTime.Now);
+                await CheckRemindersAsync(cancellationToken);
             }
         }
         catch (System.OperationCanceledException)
         {
-            // Reminder loop stopped normally.
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Android reminder loop failed: {ex}");
         }
     }
 
-    private async Task CheckRemindersAsync(DateTime now)
+    private async Task CheckRemindersAsync(
+        CancellationToken cancellationToken)
     {
-        try
+#if ANDROID
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var now = DateTime.Now;
+
+        var pendingDoses =
+            await _scheduledDoses.GetPendingDosesAsync(now);
+
+        foreach (var dose in pendingDoses)
         {
-            var medications =
-                await _database.GetMedicationsAsync();
+            cancellationToken.ThrowIfCancellationRequested();
 
-            foreach (var medication in medications)
+            if (dose.ScheduledAt > now)
+                continue;
+
+            if (!_scheduledDoses.CanOpenScheduledIntake(
+                dose, now))
+                continue;
+
+            string key =
+                $"{dose.ScheduleId}_{dose.ScheduledAt.Ticks}";
+
+            lock (_sync)
             {
-                if (!medication.IsActive ||
-                    medication.IsAsNeeded)
-                {
+                if (_sentReminders.Contains(key))
                     continue;
-                }
-
-                var schedules =
-                    await _database.GetSchedulesAsync(
-                        medication.Id);
-
-                foreach (var schedule in schedules)
-                {
-                    if (!IsScheduledToday(
-                        schedule.DaysOfWeek,
-                        now.DayOfWeek))
-                    {
-                        continue;
-                    }
-
-                    DateTime scheduledAt =
-                        now.Date.Add(schedule.ScheduledTime);
-
-                    if (now < scheduledAt ||
-                        now >= scheduledAt.AddMinutes(1))
-                    {
-                        continue;
-                    }
-
-                    string reminderKey =
-                        $"{medication.Id}:" +
-                        $"{schedule.Id}:" +
-                        $"{scheduledAt:yyyyMMddHHmm}";
-
-                    if (!_sentReminders.Add(reminderKey))
-                        continue;
-
-                    string name =
-                        string.IsNullOrWhiteSpace(
-                            medication.Nickname)
-                            ? medication.Name
-                            : medication.Nickname;
-
-                    ShowNotification(
-                        "Medication Reminder",
-                        $"Time to take {name}. " +
-                        $"Quantity: {schedule.Quantity:G}");
-                }
             }
 
-            _sentReminders.RemoveWhere(key =>
-            {
-                var parts = key.Split(':');
+            bool sent = ShowNotification(dose);
 
-                return parts.Length != 3 ||
-                    !DateTime.TryParseExact(
-                        parts[2],
-                        "yyyyMMddHHmm",
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.None,
-                        out var reminderTime) ||
-                    reminderTime.Date < now.Date;
-            });
+            if (sent)
+            {
+                lock (_sync)
+                {
+                    _sentReminders.Add(key);
+                }
+            }
         }
-        catch (Exception)
-        {
-            // Keep the reminder loop running if a database
-            // operation temporarily fails.
-        }
+#endif
     }
 
-    private static bool IsScheduledToday(
-        string daysOfWeek,
-        DayOfWeek today)
+    private bool ShowNotification(
+        PendingScheduledDose dose)
     {
-        if (string.IsNullOrWhiteSpace(daysOfWeek))
-            return false;
+#if ANDROID
+        var context = Android.App.Application.Context;
 
-        return daysOfWeek.Split(
-                ',',
-                StringSplitOptions.RemoveEmptyEntries |
-                StringSplitOptions.TrimEntries)
-            .Contains(
-                today.ToString(),
-                StringComparer.OrdinalIgnoreCase);
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu &&
+            context.CheckSelfPermission(
+                Android.Manifest.Permission.PostNotifications)
+                != Permission.Granted)
+        {
+            return false;
+        }
+
+        int notificationId = HashCode.Combine(
+            dose.ScheduleId,
+            dose.ScheduledAt.Ticks) & int.MaxValue;
+
+        var reminderIntent = new Intent(
+            context,
+            typeof(MedicationReminderReceiver));
+
+        reminderIntent.PutExtra(
+            MedicationReminderReceiver.MedicationNameExtra,
+            dose.DisplayName);
+
+        reminderIntent.PutExtra(
+            MedicationReminderReceiver.QuantityExtra,
+            dose.QuantityDisplay);
+
+        reminderIntent.PutExtra(
+            MedicationReminderReceiver.NotificationIdExtra,
+            notificationId);
+
+        reminderIntent.PutExtra(
+            MedicationReminderReceiver.ScheduleIdExtra,
+            dose.ScheduleId);
+
+        reminderIntent.PutExtra(
+            MedicationReminderReceiver.ScheduledAtExtra,
+            dose.ScheduledAt.Ticks);
+
+        context.SendBroadcast(reminderIntent);
+
+        return true;
+#else
+        return false;
+#endif
     }
 
 #if ANDROID
-    private static void CreateNotificationChannel()
-    {
-        var context = Android.App.Application.Context;
-
-        var manager = context.GetSystemService(
-            Context.NotificationService) as NotificationManager;
-
-        if (manager == null)
-            return;
-
-        var channel = new NotificationChannel(
-            ChannelId,
-            ChannelName,
-            NotificationImportance.High)
-        {
-            Description = ChannelDescription
-        };
-
-        manager.CreateNotificationChannel(channel);
-    }
-
-    private static void RequestNotificationPermission()
+    private static async Task RequestNotificationPermissionAsync()
     {
         if (Build.VERSION.SdkInt < BuildVersionCodes.Tiramisu)
             return;
 
         var activity = Platform.CurrentActivity;
 
-        if (activity == null)
+        if (activity is null)
             return;
 
         if (activity.CheckSelfPermission(
-            Android.Manifest.Permission.PostNotifications) ==
-            Permission.Granted)
+            Android.Manifest.Permission.PostNotifications)
+            == Permission.Granted)
         {
             return;
         }
 
-        activity.RequestPermissions(
-            new[]
-            {
-                Android.Manifest.Permission.PostNotifications
-            },
-            1001);
+        await MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            activity.RequestPermissions(
+                new[]
+                {
+                    Android.Manifest.Permission.PostNotifications
+                },
+                1001);
+        });
     }
 #endif
 }

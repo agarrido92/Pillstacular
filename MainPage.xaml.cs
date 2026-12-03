@@ -1,5 +1,4 @@
-﻿
-using Pillstacular.Models;
+﻿using Pillstacular.Models;
 using Pillstacular.Services;
 using Pillstacular.ViewModel;
 using Pillstacular.Views;
@@ -11,8 +10,8 @@ public partial class MainPage : ContentPage
 {
     private readonly MainPageViewModel _viewModel;
     private readonly DatabaseService _database;
-    private readonly ScheduledDoseService _scheduledDoseService;
-
+    private readonly ScheduledDoseService _scheduledDoses;
+    private readonly ScheduledIntakeNavigationService _intakeNavigation;
     private readonly List<Medication> _availableMedications = new();
 
     private bool _savingIntake;
@@ -21,13 +20,15 @@ public partial class MainPage : ContentPage
     public MainPage(
         MainPageViewModel viewModel,
         DatabaseService database,
-        ScheduledDoseService scheduledDoseService)
+        ScheduledDoseService scheduledDoses,
+        ScheduledIntakeNavigationService intakeNavigation)
     {
         InitializeComponent();
 
         _viewModel = viewModel;
         _database = database;
-        _scheduledDoseService = scheduledDoseService;
+        _scheduledDoses = scheduledDoses;
+        _intakeNavigation = intakeNavigation;
 
         BindingContext = viewModel;
     }
@@ -50,53 +51,23 @@ public partial class MainPage : ContentPage
         try
         {
             var pendingDoses =
-                await _scheduledDoseService.GetPendingDosesAsync();
+                await _scheduledDoses.GetPendingDosesAsync();
 
             foreach (var dose in pendingDoses)
             {
-                if (DateTime.Now >= dose.ExpiresAt)
+                if (!_scheduledDoses.ShouldPromptInApp(dose))
                     continue;
 
-                string medicationName = dose.DisplayName;
+                bool opened = await _intakeNavigation.OpenAsync(dose);
 
-                string message =
-                    $"{medicationName}\n\n" +
-                    $"Scheduled time: {dose.ScheduledTimeDisplay}\n" +
-                    $"{dose.QuantityDisplay}\n\n" +
-                    "Have you taken this medication?";
-
-                bool confirmed = await DisplayAlertAsync(
-                    "Scheduled Medication",
-                    message,
-                    "Yes, Taken",
-                    "Not Yet");
-
-                if (!confirmed)
-                    continue;
-
-                bool saved =
-                    await _scheduledDoseService.ConfirmTakenAsync(dose);
-
-                if (!saved)
-                {
-                    await DisplayAlertAsync(
-                        "Confirmation Unavailable",
-                        "This scheduled dose is no longer available for confirmation.",
-                        "OK");
-
-                    continue;
-                }
-
-                await _viewModel.LoadRecentIntakesCommand
-                    .ExecuteAsync(null);
+                if (opened)
+                    break;
             }
         }
         catch (Exception ex)
         {
-            await DisplayAlertAsync(
-                "Unable to Check Scheduled Medications",
-                ex.Message,
-                "OK");
+            System.Diagnostics.Debug.WriteLine(
+                $"Scheduled reminder check failed: {ex}");
         }
         finally
         {
